@@ -219,6 +219,7 @@ private theorem tendsto_fejerCLM [Fintype ι] (hq : q ≠ ∞) (f : Lp ℂ q (to
   rw [dist_comm g f] at h3
   linarith
 
+omit [Fact (1 ≤ q)] in
 /-- In `L^q` the monomial `z^α` is the character of the frequency `α`. -/
 private theorem polyLp_monomial_eq_charLp (α : ι →₀ ℕ) :
     polyLp q (MvPolynomial.monomial α 1) = charLp q (toFreq α) := by

@@ -25,25 +25,6 @@ namespace Nehari
 
 variable {ι : Type*}
 
-/-- The factorization `f · g` bounds the weak norm of a product of polynomials. -/
-theorem weakNorm_polyFun_mul_le (f g : MvPolynomial ι ℂ) :
-    weakNorm (polyFun (f * g)) ≤
-      eLpNorm (polyFun f) 2 (torusMeasure ι) * eLpNorm (polyFun g) 2 (torusMeasure ι) := by
-  refine (iInf₂_le (fun j ↦ if j = 0 then polyLp 2 f else 0) fun _ ↦ polyLp 2 g).trans ?_
-  refine (iInf₂_le (fun j ↦ ?_) fun _ ↦ polyLp_mem_hardySpace g).trans ((iInf_le _ ?_).trans ?_)
-  · dsimp only
-    split_ifs
-    exacts [polyLp_mem_hardySpace f, zero_mem _]
-  · filter_upwards [coeFn_polyLp (q := 2) f, coeFn_polyLp (q := 2) g] with θ h1 h2
-    rw [polyFun_mul]
-    convert hasSum_single (f := fun j : ℕ ↦ (if j = 0 then polyLp 2 f else 0 :
-      Lp ℂ 2 (torusMeasure ι)) θ * polyLp 2 g θ) 0 ?_ using 1
-    · simp [h1, h2]
-    · intro j hj
-      simp [hj]
-  · rw [tsum_eq_single 0 fun j hj ↦ by simp [hj]]
-    simp [eNorm_polyLp]
-
 /-- `‖f‖₁ ≤ ‖f‖_{1,w}`. -/
 theorem eLpNorm_one_le_weakNorm (f : Torus ι → ℂ) :
     eLpNorm f 1 (torusMeasure ι) ≤ weakNorm f := by

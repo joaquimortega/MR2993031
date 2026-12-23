@@ -356,28 +356,28 @@ theorem weakNorm_congr {f g : Torus ι → ℂ} (h : f =ᵐ[torusMeasure ι] g) 
     Filter.eventually_congr (by filter_upwards [h] with θ hθ; rw [hθ])
   simp only [this]
 
+/-- The factorization `f · g` bounds the weak norm of a product of polynomials. -/
+theorem weakNorm_polyFun_mul_le (f g : MvPolynomial ι ℂ) :
+    weakNorm (polyFun (f * g)) ≤
+      eLpNorm (polyFun f) 2 (torusMeasure ι) * eLpNorm (polyFun g) 2 (torusMeasure ι) := by
+  refine (iInf₂_le (fun j ↦ if j = 0 then polyLp 2 f else 0) fun _ ↦ polyLp 2 g).trans ?_
+  refine (iInf₂_le (fun j ↦ ?_) fun _ ↦ polyLp_mem_hardySpace g).trans ((iInf_le _ ?_).trans ?_)
+  · dsimp only
+    split_ifs
+    exacts [polyLp_mem_hardySpace f, zero_mem _]
+  · filter_upwards [coeFn_polyLp (q := 2) f, coeFn_polyLp (q := 2) g] with θ h1 h2
+    rw [polyFun_mul]
+    convert hasSum_single (f := fun j : ℕ ↦ (if j = 0 then polyLp 2 f else 0 :
+      Lp ℂ 2 (torusMeasure ι)) θ * polyLp 2 g θ) 0 ?_ using 1
+    · simp [h1, h2]
+    · intro j hj
+      simp [hj]
+  · rw [tsum_eq_single 0 fun j hj ↦ by simp [hj]]
+    simp [eNorm_polyLp]
+
 /-- The factorization `p · 1` shows that `‖p‖_{1,w} ≤ ‖p‖₂`. -/
 theorem weakNorm_polyFun_le (p : MvPolynomial ι ℂ) :
     weakNorm (polyFun p) ≤ eLpNorm (polyFun p) 2 (torusMeasure ι) := by
-  have h2 : ‖polyLp 2 (1 : MvPolynomial ι ℂ)‖ₑ = 1 := by
-    rw [eNorm_polyLp, eLpNorm_polyFun_one _ two_ne_zero]
-  refine iInf₂_le_of_le (Pi.single 0 (polyLp 2 p)) (Pi.single 0 (polyLp 2 1))
-    (iInf₂_le_of_le ?_ ?_ (iInf_le_of_le ?_ ?_))
-  · intro j
-    by_cases hj : j = 0
-    · subst hj; simpa using polyLp_mem_hardySpace p
-    · simp [Pi.single_eq_of_ne hj]
-  · intro j
-    by_cases hj : j = 0
-    · subst hj; simpa using polyLp_mem_hardySpace 1
-    · simp [Pi.single_eq_of_ne hj]
-  · filter_upwards [coeFn_polyLp (q := 2) p, coeFn_polyLp (q := 2) (1 : MvPolynomial ι ℂ)]
-      with θ h3 h4
-    convert hasSum_single (α := ℂ) 0 ?_ using 1
-    · simp [h3, h4]
-    · intro j hj
-      simp [Pi.single_eq_of_ne hj]
-  · rw [tsum_eq_single 0 fun j hj ↦ by simp [Pi.single_eq_of_ne hj]]
-    simp [h2, eNorm_polyLp]
+  simpa [eLpNorm_polyFun_one _ two_ne_zero] using weakNorm_polyFun_mul_le p 1
 
 end Nehari

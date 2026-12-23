@@ -186,7 +186,7 @@ theorem memLp_polyFun (p : MvPolynomial ι ℂ) (q : ℝ≥0∞) :
   exact MemLp.of_bound (measurable_polyFun p).aestronglyMeasurable C (.of_forall hC)
 
 /-- The holomorphic polynomials as elements of `L^q(𝕋^ι)`. -/
-def polyLp (q : ℝ≥0∞) [Fact (1 ≤ q)] :
+def polyLp (q : ℝ≥0∞) :
     MvPolynomial ι ℂ →ₗ[ℂ] Lp ℂ q (torusMeasure ι) where
   toFun p := (memLp_polyFun p q).toLp
   map_add' p r := by
@@ -204,10 +204,12 @@ section
 
 variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
+omit [Fact (1 ≤ q)] in
 /-- The class of a polynomial in `L^q` is represented by the polynomial. -/
 theorem coeFn_polyLp (p : MvPolynomial ι ℂ) : polyLp q p =ᵐ[torusMeasure ι] polyFun p :=
   MemLp.coeFn_toLp (memLp_polyFun p q)
 
+omit [Fact (1 ≤ q)] in
 /-- An element of `L^q` that is a.e. equal to a polynomial is the class of this polynomial. -/
 theorem polyLp_eq_of_ae_eq {f : Lp ℂ q (torusMeasure ι)} {p : MvPolynomial ι ℂ}
     (h : f =ᵐ[torusMeasure ι] polyFun p) : f = polyLp q p :=
@@ -244,7 +246,7 @@ section
 
 @[expose] public noncomputable section
 
-open MeasureTheory
+open MeasureTheory Filter Topology
 
 open scoped ENNReal ComplexConjugate
 
@@ -255,6 +257,10 @@ variable {ι : Type*}
 /-- The Fourier coefficient of frequency `n`. -/
 def torusCoeff (f : Torus ι → ℂ) (n : ι →₀ ℤ) : ℂ :=
   ∫ θ, conj (torusChar n θ) * f θ ∂torusMeasure ι
+
+section
+
+end
 
 end Nehari
 
@@ -540,6 +546,7 @@ theorem tendsto_nehariConst :
     Filter.Tendsto (fun d : ℕ ↦ nehariConst (Fin d)) Filter.atTop (nhds ∞) := by
   sorry
 
+/-- The constant `C_∞` is infinite. -/
 theorem nehariConst_nat : nehariConst ℕ = ∞ := by
   sorry
 
@@ -569,11 +576,17 @@ section
 
 @[expose] public noncomputable section
 
-open MeasureTheory
+open MeasureTheory Filter Topology
 
 open scoped ENNReal ComplexConjugate
 
 namespace Nehari
+
+section
+
+variable {ι : Type*}
+
+end
 
 /-- **Nehari's theorem** on the disc: a bounded Hankel form has a symbol `φ` with
 `‖φ‖_∞ = ‖H_ψ‖`. -/
@@ -605,13 +618,19 @@ section
 
 @[expose] public noncomputable section
 
-open MeasureTheory
+open MeasureTheory Filter Topology
 
 open scoped ENNReal ComplexConjugate
 
 namespace Nehari
 
 variable {ι : Type*}
+
+section
+
+variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+end
 
 /-- **`H^q(𝔻^d)` is the space of the functions of `L^q(𝕋^d)` with Fourier coefficients in
 `ℕ^d`**, `1 ≤ q < ∞`. -/
