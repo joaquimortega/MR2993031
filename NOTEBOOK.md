@@ -16,7 +16,7 @@ The Theorem of the paper does not use the quoted result. If `C_d` is defined as 
 
 **B.4 (p. 340, `C_∞`).** That there is a constant `C_∞` if Nehari's theorem holds on the infinite-dimensional polydisc needs an argument (uniform boundedness principle). Lean: `nehariConst_ne_top_of_forall`; the conclusion is `exists_hankelNorm_ne_top_and_forall_eLpNorm_eq_top`.
 
-**B.5 (p. 340, "Nehari's theorem can be rephrased").** The exact statement is `A_d = C_d` for every `d`, also `d = ∞`. In one direction one needs that `H_ψ` is a bounded functional for `‖·‖_{1,w}`: this is not immediate, since a weak factorization converges only in `L¹` and `ψ` is only in `H²`. We approximate `ψ` by polynomials with Fejér kernels, which do not increase `‖H_ψ‖`. Lean: `weakFactConst_eq_nehariConst`, `enorm_hankelForm_le_weakNorm`, `nehari_tfae`.
+**B.5 (p. 340, "Nehari's theorem can be rephrased").** The exact statement is `A_d = C_d` for every `d`, also `d = ∞`. In one direction one needs that `H_ψ` is a bounded functional for `‖·‖_{1,w}`: this is not immediate, since a weak factorization converges only in `L¹` and `ψ` is only in `H²`. We approximate `ψ` by polynomials with Fejér kernels, which do not increase `‖H_ψ‖`. Lean: `weakFactConst_eq_nehariConst`, `eNorm_hankelForm_le_weakNorm`, `nehari_tfae`.
 
 **B.6 (p. 340, "it is assumed that `φ` has minimal `L^∞` norm").** That a `φ` of minimal norm exists needs an argument: the minimal norm is the norm of `H_ψ` as a functional on `H¹`, and it is attained by the theorem of Hahn–Banach and the duality of `L¹` and `L^∞`. Lean: `symbolNorm_le_iff`, `exists_rieszProjection_eq_and_eLpNorm_eq`. The smallest constant `C_d` is attained too: `symbolNorm_le_nehariConst_mul`.
 
