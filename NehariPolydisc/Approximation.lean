@@ -85,22 +85,9 @@ theorem exists_poly_hankelNorm_le_and_norm_sub_lt (ψ : Lp ℂ 2 (torusMeasure �
       ‖hankelForm (polyLp 2 r) p - hankelForm ψ p‖ < ε := by
   sorry
 
-/-- The form of a polynomial symbol on products of functions of `H²`. -/
-theorem enorm_integral_mul_mul_conj_polyFun_le (r : MvPolynomial ι ℂ)
-    {g h : Lp ℂ 2 (torusMeasure ι)} (hg : g ∈ hardySpace ι 2) (hh : h ∈ hardySpace ι 2) :
-    ‖∫ θ, g θ * h θ * conj (polyFun r θ) ∂torusMeasure ι‖ₑ ≤
-      hankelNorm (polyLp 2 r) * (‖g‖ₑ * ‖h‖ₑ) := by
-  sorry
-
-/-- The functional of a polynomial symbol is bounded by the weak norm. -/
-theorem enorm_integral_mul_conj_polyFun_le_weakNorm (r : MvPolynomial ι ℂ) (f : Torus ι → ℂ) :
-    ‖∫ θ, f θ * conj (polyFun r θ) ∂torusMeasure ι‖ₑ ≤
-      hankelNorm (polyLp 2 r) * weakNorm f := by
-  sorry
-
 /-- **`H_ψ` is a functional of norm `‖H_ψ‖` for the norm `‖·‖_{1,w}`**, on the polynomials. -/
-theorem enorm_hankelForm_le_weakNorm {ψ : Lp ℂ 2 (torusMeasure ι)} (hψ : ψ ∈ hardySpace ι 2)
-    (p : MvPolynomial ι ℂ) : ‖hankelForm ψ p‖ₑ ≤ hankelNorm ψ * weakNorm (polyFun p) := by
+theorem eNorm_hankelForm_le_weakNorm (ψ : Lp ℂ 2 (torusMeasure ι)) (p : MvPolynomial ι ℂ) :
+    ‖hankelForm ψ p‖ₑ ≤ hankelNorm ψ * weakNorm (polyFun p) := by
   sorry
 
 end Nehari

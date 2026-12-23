@@ -32,14 +32,17 @@ abbrev Torus (ι : Type*) : Type _ := ι → UnitAddCircle
 def torusMeasure (ι : Type*) : Measure (Torus ι) :=
   Measure.infinitePi fun _ ↦ AddCircle.haarAddCircle
 
+instance (ι : Type*) : IsProbabilityMeasure (torusMeasure ι) := by
+  unfold torusMeasure; infer_instance
+
 variable {ι : Type*}
 
 /-- The values on the torus of a holomorphic polynomial. -/
 def polyFun (p : MvPolynomial ι ℂ) (θ : Torus ι) : ℂ :=
   MvPolynomial.eval (fun i ↦ (AddCircle.toCircle (θ i) : ℂ)) p
 
-/-- The Hardy space `H^q(𝔻^ι)`, as a subspace of `L^q(𝕋^ι)`: the closure of the holomorphic
-polynomials. -/
+/-- The Hardy space `H^q(𝔻^ι)`, `1 ≤ q < ∞`, as a subspace of `L^q(𝕋^ι)`: the closure of the
+holomorphic polynomials. -/
 def hardySpace (ι : Type*) (q : ℝ≥0∞) [Fact (1 ≤ q)] : Submodule ℂ (Lp ℂ q (torusMeasure ι)) :=
   Submodule.topologicalClosure
     { carrier := {f | ∃ p : MvPolynomial ι ℂ, f =ᵐ[torusMeasure ι] polyFun p}
@@ -139,8 +142,48 @@ def torusChar (n : ι →₀ ℤ) (θ : Torus ι) : ℂ :=
 def toFreq (α : ι →₀ ℕ) : ι →₀ ℤ :=
   α.mapRange (fun k : ℕ ↦ (k : ℤ)) rfl
 
-theorem memLp_polyFun (p : MvPolynomial ι ℂ) (q : ℝ≥0∞) : MemLp (polyFun p) q (torusMeasure ι) := by
-  sorry
+/-- The characters are measurable functions on the torus. -/
+theorem measurable_torusChar (n : ι →₀ ℤ) : Measurable (torusChar n) := by
+  unfold torusChar Finsupp.prod
+  exact Finset.measurable_fun_prod _ fun i _ ↦
+    (AddCircle.fourier (n i)).continuous.measurable.comp (measurable_pi_apply i)
+
+/-- The characters have modulus `1`. -/
+theorem norm_torusChar (n : ι →₀ ℤ) (θ : Torus ι) : ‖torusChar n θ‖ = 1 := by
+  simp [torusChar, Finsupp.prod, norm_prod, AddCircle.fourier_apply]
+
+/-- On the torus a monomial is a multiple of the character of its frequency. -/
+theorem polyFun_monomial (α : ι →₀ ℕ) (c : ℂ) (θ : Torus ι) :
+    polyFun (MvPolynomial.monomial α c) θ = c * torusChar (toFreq α) θ := by
+  unfold polyFun torusChar toFreq
+  rw [MvPolynomial.eval_monomial,
+    Finsupp.prod_mapRange_index (h := fun i k ↦ AddCircle.fourier k (θ i))
+      fun _ ↦ AddCircle.fourier_zero]
+  simp [Finsupp.prod, AddCircle.fourier_apply, AddCircle.toCircle_nsmul]
+
+/-- A polynomial on the torus is a finite Fourier series with frequencies in `ℕ^ι`. -/
+theorem polyFun_eq_sum (p : MvPolynomial ι ℂ) (θ : Torus ι) :
+    polyFun p θ = ∑ α ∈ p.support, p.coeff α * torusChar (toFreq α) θ := by
+  conv_lhs => rw [p.as_sum]
+  simp only [← polyFun_monomial]
+  exact map_sum _ _ _
+
+/-- Polynomials are measurable functions on the torus. -/
+theorem measurable_polyFun (p : MvPolynomial ι ℂ) : Measurable (polyFun p) := by
+  rw [funext (polyFun_eq_sum p)]
+  exact Finset.measurable_fun_sum _ fun α _ ↦ (measurable_torusChar _).const_mul _
+
+/-- Polynomials are bounded on the torus. -/
+theorem exists_norm_polyFun_le (p : MvPolynomial ι ℂ) : ∃ C, ∀ θ, ‖polyFun p θ‖ ≤ C := by
+  refine ⟨∑ α ∈ p.support, ‖p.coeff α‖, fun θ ↦ ?_⟩
+  rw [polyFun_eq_sum]
+  exact (norm_sum_le _ _).trans (by simp [norm_torusChar])
+
+/-- Polynomials belong to every `L^q(𝕋^ι)`. -/
+theorem memLp_polyFun (p : MvPolynomial ι ℂ) (q : ℝ≥0∞) :
+    MemLp (polyFun p) q (torusMeasure ι) := by
+  obtain ⟨C, hC⟩ := exists_norm_polyFun_le p
+  exact MemLp.of_bound (measurable_polyFun p).aestronglyMeasurable C (.of_forall hC)
 
 /-- The holomorphic polynomials as elements of `L^q(𝕋^ι)`. -/
 def polyLp (q : ℝ≥0∞) [Fact (1 ≤ q)] :
@@ -161,8 +204,28 @@ section
 
 variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
+/-- The class of a polynomial in `L^q` is represented by the polynomial. -/
+theorem coeFn_polyLp (p : MvPolynomial ι ℂ) : polyLp q p =ᵐ[torusMeasure ι] polyFun p :=
+  MemLp.coeFn_toLp (memLp_polyFun p q)
+
+/-- An element of `L^q` that is a.e. equal to a polynomial is the class of this polynomial. -/
+theorem polyLp_eq_of_ae_eq {f : Lp ℂ q (torusMeasure ι)} {p : MvPolynomial ι ℂ}
+    (h : f =ᵐ[torusMeasure ι] polyFun p) : f = polyLp q p :=
+  Lp.ext (h.trans (coeFn_polyLp p).symm)
+
+/-- `H^q` is the closure of the range of `polyLp`. -/
+theorem hardySpace_eq : hardySpace ι q = (LinearMap.range (polyLp q)).topologicalClosure := by
+  unfold hardySpace
+  congr 1
+  ext f
+  constructor
+  · rintro ⟨p, hp⟩; exact ⟨p, (polyLp_eq_of_ae_eq hp).symm⟩
+  · rintro ⟨p, rfl⟩; exact ⟨p, coeFn_polyLp p⟩
+
+/-- Polynomials belong to `H^q`. -/
 theorem polyLp_mem_hardySpace (p : MvPolynomial ι ℂ) : polyLp q p ∈ hardySpace ι q := by
-  sorry
+  rw [hardySpace_eq]
+  exact Submodule.le_topologicalClosure _ ⟨p, rfl⟩
 
 end
 
@@ -248,6 +311,11 @@ namespace Nehari
 
 variable {ι : Type*}
 
+/-- The trivial half of Nehari's theorem: `‖H_ψ‖ ≤ ‖φ‖_∞` if `P₊ φ = ψ`. -/
+theorem hankelNorm_le_symbolNorm (ψ : Lp ℂ 2 (torusMeasure ι)) :
+    hankelNorm ψ ≤ symbolNorm ψ := by
+  sorry
+
 /-- `H_ψ` extends to a bilinear form on `H² × H²` with bound `M` if and only if `‖H_ψ‖ ≤ M`. In
 particular, `‖H_ψ‖` is finite if and only if `H_ψ` extends to a bounded form. -/
 theorem hankelNorm_le_ofReal_iff {ψ : Lp ℂ 2 (torusMeasure ι)} {M : ℝ} (hM : 0 ≤ M) :
@@ -256,11 +324,6 @@ theorem hankelNorm_le_ofReal_iff {ψ : Lp ℂ 2 (torusMeasure ι)} {M : ℝ} (hM
         (∀ f g : MvPolynomial ι ℂ, B ⟨polyLp 2 f, polyLp_mem_hardySpace f⟩
           ⟨polyLp 2 g, polyLp_mem_hardySpace g⟩ = hankelForm ψ (f * g)) ∧
         ∀ x y, ‖B x y‖ ≤ M * (‖x‖ * ‖y‖) := by
-  sorry
-
-/-- The trivial half of Nehari's theorem: `‖H_ψ‖ ≤ ‖φ‖_∞` if `P₊ φ = ψ`. -/
-theorem hankelNorm_le_symbolNorm (ψ : Lp ℂ 2 (torusMeasure ι)) :
-    hankelNorm ψ ≤ symbolNorm ψ := by
   sorry
 
 end Nehari
@@ -321,15 +384,15 @@ namespace Nehari
 
 variable {ι : Type*}
 
+/-- The bound for every `d`, with `⌊d/2⌋` pairs of variables. -/
+theorem le_nehariConst_floor (d : ℕ) :
+    ENNReal.ofReal ((Real.pi ^ 2 / 8) ^ (((d / 2 : ℕ) : ℝ) / 2)) ≤ nehariConst (Fin d) := by
+  sorry
+
 /-- **Theorem.** For even `d`, the constant `C_d` in Nehari's theorem is at least
 `(π²/8)^{d/4}`. -/
 theorem le_nehariConst {d : ℕ} (hd : Even d) :
     ENNReal.ofReal ((Real.pi ^ 2 / 8) ^ ((d : ℝ) / 4)) ≤ nehariConst (Fin d) := by
-  sorry
-
-/-- The bound for every `d`, with `⌊d/2⌋` pairs of variables. -/
-theorem le_nehariConst_floor (d : ℕ) :
-    ENNReal.ofReal ((Real.pi ^ 2 / 8) ^ (((d / 2 : ℕ) : ℝ) / 2)) ≤ nehariConst (Fin d) := by
   sorry
 
 /-- **The constant `A_d` of weak factorization**, for even `d`. -/
@@ -357,14 +420,22 @@ theorem le_symbolNorm_helsonPoly (hd : Even d)
 
 end
 
-/-- `H_ψ(f) = 2^{d/2}`, `‖f‖₁ = (4/π)^{d/2}` and `‖f‖₂ = 2^{d/4}` for the polynomial (1). -/
-theorem eLpNorm_helsonPoly {d : ℕ} (hd : Even d) :
+/-- `H_ψ(f) = 2^{d/2}` for `ψ = f` the polynomial (1). -/
+theorem integral_helsonPoly_mul_conj {d : ℕ} (hd : Even d) :
     ∫ θ, polyFun (helsonPoly d) θ * conj (polyFun (helsonPoly d) θ) ∂torusMeasure (Fin d) =
-        ((2 ^ ((d : ℝ) / 2) : ℝ) : ℂ) ∧
-      eLpNorm (polyFun (helsonPoly d)) 1 (torusMeasure (Fin d)) =
-        ENNReal.ofReal ((4 / Real.pi) ^ ((d : ℝ) / 2)) ∧
-      eLpNorm (polyFun (helsonPoly d)) 2 (torusMeasure (Fin d)) =
-        ENNReal.ofReal (2 ^ ((d : ℝ) / 4)) := by
+      ((2 ^ ((d : ℝ) / 2) : ℝ) : ℂ) := by
+  sorry
+
+/-- `‖f‖₁ = (4/π)^{d/2}` for the polynomial (1). -/
+theorem eLpNorm_helsonPoly_one {d : ℕ} (hd : Even d) :
+    eLpNorm (polyFun (helsonPoly d)) 1 (torusMeasure (Fin d)) =
+      ENNReal.ofReal ((4 / Real.pi) ^ ((d : ℝ) / 2)) := by
+  sorry
+
+/-- `‖f‖₂ = 2^{d/4}` for the polynomial (1). -/
+theorem eLpNorm_helsonPoly_two {d : ℕ} (hd : Even d) :
+    eLpNorm (polyFun (helsonPoly d)) 2 (torusMeasure (Fin d)) =
+      ENNReal.ofReal (2 ^ ((d : ℝ) / 4)) := by
   sorry
 
 /-- `‖f‖_{1,w} = ‖f‖₂` for the polynomial (1): the factorization `f · 1` is optimal. -/
@@ -560,10 +631,10 @@ theorem existsUnique_mem_hardySpace_torusCoeff_eq {c : (ι →₀ ℕ) → ℂ}
     ∃! f : Lp ℂ 2 (torusMeasure ι), f ∈ hardySpace ι 2 ∧ ∀ α, torusCoeff f (toFreq α) = c α := by
   sorry
 
-/-- The power series with the coefficients of a function of `H²(𝔻^d)` converges in the polydisc
-to a holomorphic function. -/
-theorem summable_and_differentiableOn_of_mem_hardySpace {d : ℕ}
-    {f : Lp ℂ 2 (torusMeasure (Fin d))} (hf : f ∈ hardySpace (Fin d) 2) :
+/-- The power series with the coefficients of a function `f` of `H²(𝔻^d)` converges in the polydisc
+to a holomorphic function. This is true for every `f` in `L²(𝕋^d)`, with its Fourier coefficients of
+frequencies in `ℕ^d`. -/
+theorem summable_and_differentiableOn_torusCoeff {d : ℕ} (f : Lp ℂ 2 (torusMeasure (Fin d))) :
     (∀ z : Fin d → ℂ, (∀ i, ‖z i‖ < 1) →
         Summable fun α : Fin d →₀ ℕ ↦ ‖torusCoeff f (toFreq α) * α.prod fun i k ↦ z i ^ k‖) ∧
       DifferentiableOn ℂ

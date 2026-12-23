@@ -45,8 +45,8 @@ def polyFun (p : MvPolynomial ι ℂ) (θ : Torus ι) : ℂ :=
 
 /-! ### Hardy spaces and Hankel forms -/
 
-/-- The Hardy space `H^q(𝔻^ι)`, as a subspace of `L^q(𝕋^ι)`: the closure of the holomorphic
-polynomials. -/
+/-- The Hardy space `H^q(𝔻^ι)`, `1 ≤ q < ∞`, as a subspace of `L^q(𝕋^ι)`: the closure of the
+holomorphic polynomials. -/
 def hardySpace (ι : Type*) (q : ℝ≥0∞) [Fact (1 ≤ q)] : Submodule ℂ (Lp ℂ q (torusMeasure ι)) :=
   Submodule.topologicalClosure
     { carrier := {f | ∃ p : MvPolynomial ι ℂ, f =ᵐ[torusMeasure ι] polyFun p}

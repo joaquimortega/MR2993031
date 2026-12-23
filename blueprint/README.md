@@ -7,8 +7,8 @@ Each `Mxx_*.md` gives the detailed proof of one group of files; the statements a
 | Doc | Lean file | Content | Depends on |
 |---|---|---|---|
 | – | `Defs` | torus, `H^q`, `P₊`, `H_ψ`, `‖H_ψ‖`, `C_d`, `‖·‖_{1,w}`, `A_d`, polynomial (1) | Mathlib |
-| M01 | `Torus` | characters, orthogonality, polynomials in `L^q`, `P₊` by functionals | `Defs` |
-| M02 | `HankelForm` | bound, matrix, extension to `H² × H²`, trivial half of Nehari | `Torus` |
+| M01 | `Torus` | characters, orthogonality, polynomials in `L^q`, `P₊` by functionals, projection on fewer variables | `Defs` |
+| M02 | `HankelForm` | bound, matrix, extension to `H² × H²`, trivial half of Nehari, form of a polynomial symbol on `‖·‖_{1,w}` | `Torus` |
 | M03 | `Symbol` | Hahn–Banach and `(L¹)* = L^∞`: minimal symbols; `C` is attained | `HankelForm` |
 | M04 | `Example`, `LowerBound` | Schur test, the example, **the Theorem**, bound for `A_d`, remarks after the proof | `Symbol` |
 | M05 | `Monotone` | `C_d` increases with `d`, `C_d ≤ C_∞` | `Symbol` |
@@ -21,7 +21,7 @@ Each `Mxx_*.md` gives the detailed proof of one group of files; the statements a
 - **Index type.** Everything is for `ι → ℝ/ℤ` with any type `ι`; the paper is `ι = Fin d` and `ι = ℕ` (`𝔻^∞`). The measure is `Measure.infinitePi`, equal to the usual product for finite `ι` (`torusMeasure_eq_pi`).
 - **Bookkeeping.** Multi-indices `ι →₀ ℕ` replace the integers `∏ p_i^{ν_i}` of Helson's multiplicative notation. `Ω(j)` is `α.degree`, "`j` divides `n`" is `α ≤ γ`, `ρ_{jk}` is the coefficient of `z^(α+β)`. The paper says that the primes are only bookkeeping.
 - **`C_d`, `A_d` in `[0, ∞]`.** The definition does not need that Nehari's theorem holds in `d` variables. No result is taken as a hypothesis. In 2026 two preprints announced that Nehari's theorem fails for every `d ≥ 2` (NOTEBOOK A.2), that is `C_d = ∞`; the Theorem stays true as stated, and `hankelNorm_helsonPoly`, `le_symbolNorm_helsonPoly` give its content for one form.
-- **`H^q`** is the closure of the polynomials; M09 proves the description by Fourier and Taylor coefficients.
+- **`H^q`** is the closure of the polynomials; M09 proves the description by Fourier coefficients (finite `ι`) and by Taylor coefficients (`H²`).
 - **Bounded functions** `φ` are elements of `L²` with `eLpNorm φ ∞ < ∞`, so `P₊ φ` makes sense without a change of space.
 - `‖f‖_{1,w}`: the series `∑ g_j h_j` converges to `f` almost everywhere. If `∑ ‖g_j‖‖h_j‖ < ∞` this is the same as convergence in `L¹`; if the sum is infinite the factorization does not count in the infimum.
 

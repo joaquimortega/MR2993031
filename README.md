@@ -24,7 +24,7 @@ Everything that the paper claims, with complete proofs: no `sorry`, no axioms be
 | p. 340: "Nehari's theorem can be rephrased" with weak factorization | `weakFactConst_eq_nehariConst` (`A_d = C_d`), `nehari_tfae` | `WeakFactorization.lean` |
 | p. 340: Nehari's original theorem, `C₁ = 1` | `nehari_theorem`, `nehariConst_fin_one`, `weakFactConst_fin_one` | `OneVariable.lean` |
 | p. 340: there is a `φ` of minimal norm, and a smallest constant | `exists_rieszProjection_eq_and_eLpNorm_eq`, `symbolNorm_le_nehariConst_mul` | `Symbol.lean` |
-| pp. 339–340: `H_ψ` on `H² × H²`; `H^q` by Fourier coefficients; `H²` by Taylor coefficients | `hankelNorm_le_ofReal_iff`, `mem_hardySpace_iff`, `existsUnique_mem_hardySpace_torusCoeff_eq`, `summable_and_differentiableOn_of_mem_hardySpace` | `HankelForm.lean`, `HardyIdentification.lean` |
+| pp. 339–340: `H_ψ` on `H² × H²`; `H^q` by Fourier coefficients; `H²` by Taylor coefficients | `hankelNorm_le_ofReal_iff`, `mem_hardySpace_iff`, `existsUnique_mem_hardySpace_torusCoeff_eq`, `summable_and_differentiableOn_torusCoeff` | `HankelForm.lean`, `HardyIdentification.lean` |
 
 **The quoted theorem for `d ≥ 2`.** The introduction quotes Nehari's theorem on `𝔻^d`, `d ≥ 2`, from Ferguson–Lacey and Lacey–Terwilleger. A gap was found later in the proofs, and two preprints of December 2026 ([arXiv:2612.24626](https://arxiv.org/abs/2612.24626), [arXiv:2612.27073](https://arxiv.org/abs/2612.27073)) announce that the theorem is false for every `d ≥ 2`, that is `C_d = ∞`. We have not checked them. Nothing here depends on this: `C_d` is defined as an element of `[0, ∞]`, and the second line of the table is a statement about one explicit form, true whether or not `C_d` is finite.
 

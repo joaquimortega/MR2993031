@@ -47,10 +47,10 @@ theorem existsUnique_mem_hardySpace_torusCoeff_eq {c : (ι →₀ ℕ) → ℂ}
     ∃! f : Lp ℂ 2 (torusMeasure ι), f ∈ hardySpace ι 2 ∧ ∀ α, torusCoeff f (toFreq α) = c α := by
   sorry
 
-/-- The power series with the coefficients of a function of `H²(𝔻^d)` converges in the polydisc
-to a holomorphic function. -/
-theorem summable_and_differentiableOn_of_mem_hardySpace {d : ℕ}
-    {f : Lp ℂ 2 (torusMeasure (Fin d))} (hf : f ∈ hardySpace (Fin d) 2) :
+/-- The power series with the coefficients of a function `f` of `H²(𝔻^d)` converges in the polydisc
+to a holomorphic function. This is true for every `f` in `L²(𝕋^d)`, with its Fourier coefficients of
+frequencies in `ℕ^d`. -/
+theorem summable_and_differentiableOn_torusCoeff {d : ℕ} (f : Lp ℂ 2 (torusMeasure (Fin d))) :
     (∀ z : Fin d → ℂ, (∀ i, ‖z i‖ < 1) →
         Summable fun α : Fin d →₀ ℕ ↦ ‖torusCoeff f (toFreq α) * α.prod fun i k ↦ z i ^ k‖) ∧
       DifferentiableOn ℂ

@@ -25,15 +25,6 @@ namespace Nehari
 
 variable {ι : Type*}
 
-theorem weakNorm_congr {f g : Torus ι → ℂ} (h : f =ᵐ[torusMeasure ι] g) :
-    weakNorm f = weakNorm g := by
-  sorry
-
-/-- The factorization `f · 1`. -/
-theorem weakNorm_polyFun_le (p : MvPolynomial ι ℂ) :
-    weakNorm (polyFun p) ≤ eLpNorm (polyFun p) 2 (torusMeasure ι) := by
-  sorry
-
 theorem weakNorm_polyFun_mul_le (f g : MvPolynomial ι ℂ) :
     weakNorm (polyFun (f * g)) ≤
       eLpNorm (polyFun f) 2 (torusMeasure ι) * eLpNorm (polyFun g) 2 (torusMeasure ι) := by
@@ -53,7 +44,7 @@ theorem weakNorm_le_tsum {F : ℕ → Torus ι → ℂ} {f : Torus ι → ℂ}
 theorem weakNorm_add_le (f g : Torus ι → ℂ) : weakNorm (f + g) ≤ weakNorm f + weakNorm g := by
   sorry
 
-theorem weakNorm_const_smul (c : ℂ) (hc : c ≠ 0) (f : Torus ι → ℂ) :
+theorem weakNorm_const_smul (c : ℂ) (f : Torus ι → ℂ) :
     weakNorm (c • f) = ‖c‖ₑ * weakNorm f := by
   sorry
 

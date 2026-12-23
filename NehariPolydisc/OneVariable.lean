@@ -45,7 +45,7 @@ theorem exists_isPolyLimit_mul_eq (f : Polynomial ℂ) (hf : ∀ z : ℂ, ‖z�
   sorry
 
 /-- The functional of a Hankel form in one variable, on `H¹`. -/
-theorem enorm_hankelForm_le_hankelNorm_mul (ψ : Lp ℂ 2 (torusMeasure (Fin 1)))
+theorem eNorm_hankelForm_le_hankelNorm_mul (ψ : Lp ℂ 2 (torusMeasure (Fin 1)))
     (p : MvPolynomial (Fin 1) ℂ) :
     ‖hankelForm ψ p‖ₑ ≤ hankelNorm ψ * eLpNorm (polyFun p) 1 (torusMeasure (Fin 1)) := by
   sorry

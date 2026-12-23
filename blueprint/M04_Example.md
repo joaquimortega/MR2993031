@@ -18,7 +18,7 @@ The paper has `m = d/2`, variables `z_{2j-1}, z_{2j}`. Here the pairs are `z_{e(
 
 **The lower bound.** `le_symbolNorm_pairPoly`: M03.2 with `p = f`: `2^m = |H_ψ(f)| ≤ symbolNorm ψ (4/π)^m`, so `symbolNorm ψ ≥ (π/2)^m`. `le_nehariConst_of_embedding`: M03.5: `(π/2)^m ≤ C 2^{m/2}`, and `(π/2)^m / 2^{m/2} = (π²/8)^{m/2}`.
 
-**Weak factorization.** `enorm_integral_mul_mul_conj_polyFun_le` (in `HankelForm`): for polynomials `g, h` it is `hankelNorm_pairPoly` and M02.1. Both sides are continuous in `(g, h) ∈ L² × L²`, because `f` is bounded, and the polynomials are dense in `H²`.
+**Weak factorization.** `eNorm_integral_mul_mul_conj_polyFun_le` (in `HankelForm`): for polynomials `g, h` it is `hankelNorm_pairPoly` and M02.1. Both sides are continuous in `(g, h) ∈ L² × L²`, because `f` is bounded, and the polynomials are dense in `H²`.
 `weakNorm_pairPoly`. `≤`: `g₀ = f`, `h₀ = 1`, the others 0. `≥` (`|H_ψ(f)| = ‖H_ψ‖ ‖f‖₂`): let `f = ∑ g_j h_j` with `S = ∑ ‖g_j‖‖h_j‖`; if `S = ∞`, clear. Otherwise `∑ ∫ |g_j h_j| ≤ S < ∞`, so `2^m = ∫ f conj f = ∑_j ∫ g_j h_j conj f` (`integral_tsum`/`hasSum_integral_of_summable_integral_norm`), and `2^m ≤ 2^{m/2} S`.
 `le_weakFactConst_of_embedding`: for `A` in the set, `f ∈ H¹`: `2^{m/2} = ‖f‖_{1,w} ≤ A (4/π)^m`, so `A ≥ (2^{1/2} π/4)^m = (π²/8)^{m/2}`. With `m = d/2` this is `(π²/8)^{d/4}`; the paper prints `d/2`.
 

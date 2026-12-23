@@ -25,11 +25,6 @@ variable {ι : Type*}
 
 variable {κ : Type*} (e : ι ↪ κ)
 
-/-- The projection of the torus `𝕋^κ` on `𝕋^ι` preserves the measure. -/
-theorem measurePreserving_comp_embedding :
-    MeasurePreserving (fun θ : Torus κ ↦ θ ∘ e) (torusMeasure κ) (torusMeasure ι) := by
-  sorry
-
 theorem polyFun_rename (p : MvPolynomial ι ℂ) (θ : Torus κ) :
     polyFun (MvPolynomial.rename e p) θ = polyFun p (θ ∘ e) := by
   sorry
@@ -58,12 +53,11 @@ theorem eLpNorm_polyFun_killCompl_le (p : MvPolynomial κ ℂ) :
   sorry
 
 /-- The functional of a function of the variables `ι` does not see the other variables. -/
-theorem hankelForm_pullbackLp {ψ : Lp ℂ 2 (torusMeasure ι)} (hψ : ψ ∈ hardySpace ι 2)
-    (p : MvPolynomial κ ℂ) :
+theorem hankelForm_pullbackLp (ψ : Lp ℂ 2 (torusMeasure ι)) (p : MvPolynomial κ ℂ) :
     hankelForm (pullbackLp e ψ) p = hankelForm ψ (MvPolynomial.killCompl e.injective p) := by
   sorry
 
-theorem hankelNorm_pullbackLp {ψ : Lp ℂ 2 (torusMeasure ι)} (hψ : ψ ∈ hardySpace ι 2) :
+theorem hankelNorm_pullbackLp (ψ : Lp ℂ 2 (torusMeasure ι)) :
     hankelNorm (pullbackLp e ψ) = hankelNorm ψ := by
   sorry
 

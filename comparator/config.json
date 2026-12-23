@@ -7,7 +7,9 @@
     "Nehari.le_weakFactConst",
     "Nehari.hankelNorm_helsonPoly",
     "Nehari.le_symbolNorm_helsonPoly",
-    "Nehari.eLpNorm_helsonPoly",
+    "Nehari.integral_helsonPoly_mul_conj",
+    "Nehari.eLpNorm_helsonPoly_one",
+    "Nehari.eLpNorm_helsonPoly_two",
     "Nehari.weakNorm_helsonPoly",
     "Nehari.monotone_nehariConst",
     "Nehari.nehariConst_fin_le_nat",
@@ -28,7 +30,7 @@
     "Nehari.mem_hardySpace_iff",
     "Nehari.hasSum_norm_sq_torusCoeff",
     "Nehari.existsUnique_mem_hardySpace_torusCoeff_eq",
-    "Nehari.summable_and_differentiableOn_of_mem_hardySpace"
+    "Nehari.summable_and_differentiableOn_torusCoeff"
   ],
   "permitted_axioms": [
     "propext",
