@@ -27,8 +27,8 @@ Each `Mxx_*.md` gives the detailed proof of one group of files; the statements a
 
 ## Statements that differ from the paper
 1. `A_d ≥ (π²/8)^{d/4}`: the paper prints `d/2`, the proof gives `d/4` (NOTEBOOK A.1).
-2. `H_ψ(f g) = ∑ a_α b_β conj(ρ_{α+β})`: the paper forgets the conjugate (NOTEBOOK B.1); `ρ` is real in the example.
+2. `H_ψ(f g) = ∑ a_α b_β conj(ρ_{α+β})`: the paper omits the conjugate (NOTEBOOK B.1); `ρ` is real in the example.
 3. The Theorem holds for even `d ≥ 0`; `le_nehariConst_floor` is for every `d`.
 
 ## Not formalized
-The theorem of Ferguson–Lacey (`d = 2`) and Lacey–Terwilleger (`d > 2`): it is only quoted in the introduction, it is not used, and it is false according to the preprints of 2026. Nor their failure for `2 ≤ d < ∞`, which is not in the paper.
+The theorem of Ferguson–Lacey (`d = 2`) and Lacey–Terwilleger (`d > 2`): it is only quoted in the introduction, it is not used, and two preprints of 2026, not checked here, announce that it is false. Nor their failure for `2 ≤ d < ∞`, which is not in the paper.

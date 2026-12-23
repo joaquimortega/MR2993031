@@ -6,7 +6,7 @@ A Lean 4 / Mathlib formalization of
 
 Page numbers are those of the journal. The formalization was directed by one of the authors.
 
-A Hankel form on `H²(𝔻^d)` is `H_ψ(fg) = ⟨fg, ψ⟩`. If `ψ` is the Riesz projection of a bounded function `φ`, then `‖H_ψ‖ ≤ ‖φ‖_∞`. Nehari's theorem is the converse for `d = 1`, with a `φ` such that `‖φ‖_∞ = ‖H_ψ‖`. For `d` variables let `C_d` be the smallest constant with `‖φ‖_∞ ≤ C_d ‖H_ψ‖`. The paper proves that `C_d ≥ (π²/8)^{d/4}` for even `d`, so there is no such theorem in infinitely many variables. This answers a question of Helson.
+A Hankel form on `H²(𝔻^d)` is `H_ψ(fg) = ⟨fg, ψ⟩`. If `ψ` is the Riesz projection of a bounded function `φ`, then `‖H_ψ‖ ≤ ‖φ‖_∞`. Nehari's theorem is the converse for `d = 1`, with a `φ` such that `‖φ‖_∞ = ‖H_ψ‖`. For `d` variables let `C_d` be the smallest constant `C` such that every bounded form `H_ψ` has such a `φ` with `‖φ‖_∞ ≤ C ‖H_ψ‖`. The paper proves that `C_d ≥ (π²/8)^{d/4}` for even `d`, so there is no such theorem in infinitely many variables. This answers a question of Helson.
 
 ## What is proved
 
@@ -21,6 +21,7 @@ Everything that the paper claims, with complete proofs: no `sorry`, no axioms be
 | p. 340: `A_d ≥ (π²/8)^{d/4}` (the paper prints `d/2`) | `le_weakFactConst` | `LowerBound.lean` |
 | p. 340: `C_d` increases with `d`, `C_d ≤ C_∞` | `monotone_nehariConst`, `nehariConst_fin_le_nat` | `Monotone.lean` |
 | p. 340 and abstract: **no Nehari theorem on `𝔻^∞`** | `exists_hankelNorm_ne_top_and_forall_eLpNorm_eq_top`, `nehariConst_nat`, `tendsto_nehariConst` | `Infinite.lean` |
+| p. 340: `‖f‖_{1,w}` is a norm | `weakNorm_add_le`, `weakNorm_const_smul`, `eLpNorm_one_le_weakNorm` | `WeakFactorization.lean` |
 | p. 340: "Nehari's theorem can be rephrased" with weak factorization | `weakFactConst_eq_nehariConst` (`A_d = C_d`), `nehari_tfae` | `WeakFactorization.lean` |
 | p. 340: Nehari's original theorem, `C₁ = 1` | `nehari_theorem`, `nehariConst_fin_one`, `weakFactConst_fin_one` | `OneVariable.lean` |
 | p. 340: there is a `φ` of minimal norm, and a smallest constant | `exists_rieszProjection_eq_and_eLpNorm_eq`, `symbolNorm_le_nehariConst_mul` | `Symbol.lean` |
@@ -55,12 +56,12 @@ The corrections and clarifications are in [`NOTEBOOK.md`](NOTEBOOK.md), and in t
 
 - `lake build NehariPolydisc`: no errors, no warnings (Mathlib standard linter set).
 - Axioms: `propext`, `Classical.choice`, `Quot.sound`.
-- `lake comparator` accepts the @MAIN@ main theorems of [`comparator/config.json`](comparator/config.json) against `NehariPolydiscChallenge.lean`, which depends only on Mathlib. The log is [`comparator/last_run.log`](comparator/last_run.log), the instructions are in [`comparator/README.md`](comparator/README.md).
+- `lake comparator` accepts the 29 main theorems of [`comparator/config.json`](comparator/config.json) against `NehariPolydiscChallenge.lean`, which depends only on Mathlib. The log is [`comparator/last_run.log`](comparator/last_run.log), the instructions are in [`comparator/README.md`](comparator/README.md).
 - `blueprint/QUALITY_PASS.md` has the details, and a list of general lemmas that could go to a library.
 
 ## Building
 
-Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893`, AnalysisToolkit `v0.3.0` (a library of the same author; Mathlib and Tau Ceti come through it).
+Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893`, AnalysisToolkit `v0.3.0` (a library by the author who directed the formalization; Mathlib and Tau Ceti come through it).
 
 ```sh
 lake exe cache get
