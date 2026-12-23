@@ -1,0 +1,13 @@
+# M06 Approximation
+This part is not in the paper: the paper uses without comment that `H_ψ` is a bounded functional for `‖·‖_{1,w}`. For general `ψ ∈ H²` this needs an approximation, since `∑ g_j h_j` converges only in `L¹`.
+
+1. `fejerKernel` is a finite product of nonnegative measurable bounded factors.
+2. `integral_fejerKernel_mul_torusChar`. For `z = toCircle x`: `|1+z|^{2N} = ((1+z)(1+z⁻¹))^N = z^{-N}(1+z)^{2N} = ∑_{k=0}^{2N} binom(2N,k) z^{k-N}`. So `∫ |1+z|^{2N} z^n = binom(2N, N-n) = binom(2N, N+n)` if `|n| ≤ N`, else 0.
+   Product: `K = ∏_{i∈s} k_N(t_i)`; expand the product, `K = ∑ c_n χ_n` (`Finset.prod_univ_sum`), and use `integral_torusChar`; or independence of the coordinates: with the finite set `s' = s ∪ n.support` the integrand is `∏_{i∈s'} F_i(t_i)` and `integral_restrict_infinitePi` with `integral_fintype_prod_eq_prod` reduces to one variable; for `i ∉ s` the factor `∫ fourier (n i)` is 0 when `n i ≠ 0`.
+3. `integral_fejerKernel`: `n = 0` in 2. `finite_fejerFactor_ne_zero`: `n.support ⊆ s` and `|n i| ≤ N` (`Set.Finite` of `Finsupp` in a box: `Finsupp.finite…` or the image of `Fintype.piFinset`). `tendsto_fejerFactor`: for fixed `k`, `binom(2N, N+k)/binom(2N, N) = ∏_{j=1}^{|k|} (N-j+1)/(N+j) → 1` (induction on `|k|`, symmetry `binom(2N, N+k) = binom(2N, N-k)`), and `|n i| ≤ N` for large `N`.
+4. `fejerPoly`: `r = ∑ m(α) conj(H_ψ(z^α)) z^α` with `m = fejerFactor` real. `hankelForm_fejerPoly_monomial`: M01.9: `H_r(z^γ) = conj(r̂(γ)) = m(γ) H_ψ(z^γ)`.
+5. `hankelNorm_fejerPoly_le`. For `t ∈ 𝕋^ι` and a polynomial `f` let `f_t` have the coefficients `f̂(α) χ_α(t)`; then `polyFun f_t θ = polyFun f (θ + t)`, `(f g)_t = f_t g_t`, `‖f_t‖₂ = ‖f‖₂` (invariance of the measure, or M01.9). By linearity and 2, 4: `H_r(p) = ∫ K(t) H_ψ(p_t) dt` (finite sum over the coefficients of `p`). Hence `|H_r(f g)| ≤ ∫ K(t) |H_ψ(f_t g_t)| dt ≤ ‖H_ψ‖ ‖f‖₂ ‖g‖₂ ∫ K = ‖H_ψ‖ ‖f‖₂ ‖g‖₂`.
+6. `exists_poly_hankelNorm_le_and_norm_sub_lt`: `s =` the variables of `p` (`p.vars`, or the union of the supports of the frequencies); `H_r(p) - H_ψ(p) = ∑_{α ∈ supp p} p̂(α)(m(α) - 1) H_ψ(z^α) → 0` as `N → ∞`.
+7. `enorm_integral_mul_mul_conj_polyFun_le`: as in M04: true for polynomials by M02.1, both sides continuous in `L² × L²` because `r` is bounded.
+8. `enorm_integral_mul_conj_polyFun_le_weakNorm`: if `f = ∑ g_j h_j` with finite sum `S`: `∫ f conj r = ∑ ∫ g_j h_j conj r`, so `≤ ‖H_r‖ S` by 7. Infimum over the factorizations: `ENNReal.mul_iInf_of_ne`-type lemmas; if `‖H_r‖ = 0` then `r = 0`; `‖H_r‖ < ∞` always, as `r` is bounded (M02.9).
+9. `enorm_hankelForm_le_weakNorm`: for `ε > 0` take `r` from 6: `|H_ψ(p)| ≤ |H_r(p)| + ε ≤ ‖H_r‖ ‖p‖_{1,w} + ε ≤ ‖H_ψ‖ ‖p‖_{1,w} + ε`; `H_r(p) = ∫ p conj r`. If the product on the right is `∞`, clear.

@@ -1,0 +1,12 @@
+{"root": "NehariPolydisc", "challenge": "NehariPolydiscChallenge", "solution": "NehariPolydiscSolution",
+ "theorems": [
+"Nehari.le_nehariConst","Nehari.le_nehariConst_floor","Nehari.le_weakFactConst",
+"Nehari.hankelNorm_helsonPoly","Nehari.le_symbolNorm_helsonPoly","Nehari.eLpNorm_helsonPoly","Nehari.weakNorm_helsonPoly",
+"Nehari.monotone_nehariConst","Nehari.nehariConst_fin_le_nat","Nehari.tendsto_nehariConst","Nehari.nehariConst_nat",
+"Nehari.exists_hankelNorm_ne_top_and_forall_eLpNorm_eq_top","Nehari.exists_mem_hardySpace_weakNorm_eq_top",
+"Nehari.weakFactConst_eq_nehariConst","Nehari.nehari_tfae",
+"Nehari.nehari_theorem","Nehari.nehariConst_fin_one","Nehari.weakFactConst_fin_one",
+"Nehari.symbolNorm_le_nehariConst_mul","Nehari.exists_rieszProjection_eq_and_eLpNorm_eq","Nehari.hankelNorm_le_symbolNorm",
+"Nehari.torusMeasure_eq_pi","Nehari.hankelNorm_le_ofReal_iff","Nehari.mem_hardySpace_iff","Nehari.hasSum_norm_sq_torusCoeff",
+"Nehari.existsUnique_mem_hardySpace_torusCoeff_eq","Nehari.summable_and_differentiableOn_of_mem_hardySpace"],
+ "prefixes": ["NehariPolydisc", "AnalysisToolkit", "TauCeti"]}
