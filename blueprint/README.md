@@ -26,7 +26,7 @@ Each `Mxx_*.md` gives the detailed proof of one group of files; the statements a
 - `‖f‖_{1,w}`: the series `∑ g_j h_j` converges to `f` almost everywhere. If `∑ ‖g_j‖‖h_j‖ < ∞` this is the same as convergence in `L¹`; if the sum is infinite the factorization does not count in the infimum.
 
 ## Statements that differ from the paper
-1. `A_d ≥ (π²/8)^{d/4}`, not `d/2` (NOTEBOOK A.1).
+1. `A_d ≥ (π²/8)^{d/4}`: the paper prints `d/2`, the proof gives `d/4` (NOTEBOOK A.1).
 2. `H_ψ(f g) = ∑ a_α b_β conj(ρ_{α+β})`: the paper forgets the conjugate (NOTEBOOK B.1); `ρ` is real in the example.
 3. The Theorem holds for even `d ≥ 0`; `le_nehariConst_floor` is for every `d`.
 

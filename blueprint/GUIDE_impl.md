@@ -30,3 +30,6 @@ Practical notes.
 * **Proofs of the referees.** `/data/lean/papers-lean/MR2993031/scratch/rv*.lean` (absolute path, read-only for you) may have compiled proofs of some steps; copy them.
 * Replace deprecated names (`fourier` is `AddCircle.fourier`).
 * `S →L[ℂ] S →L[ℂ] ℂ` for a *submodule* `S` has no norm instance in this Mathlib (instance mismatch): use bilinear maps `→ₗ` with a bound, or forms on the whole `Lp ℂ 2 μ`.
+* **Names in this Mathlib.** `enorm` in theorem names is now `eNorm` (`Lp.eNorm_toLp`, `eNorm_mul`, `eNorm_integral_le_lintegral_eNorm`, `eLpNorm_one_eq_lintegral_eNorm`). `if_pos`/`if_neg` are `ite_eq_left`/`ite_eq_right`,
+  `measurable_pi_lambda` is `Measurable.of_eval`, `Set.mem_setOf_eq` is `Set.mem_ofPred_eq`, `ENNReal.tsum_le_tsum` is `tsum_le_tsum`, `Complex.exp_nat_mul` is `Complex.exp_natCast_mul`, `continuous_finset_prod` is `continuous_finsetProd`,
+  `Finsupp.finset_sum_apply` is `Finset.sum_apply'`. `eLpNorm` is `∞` for functions that are not a.e. strongly measurable; `eLpNorm_exponent_top` has a measurability hypothesis.
