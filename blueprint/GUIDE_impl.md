@@ -27,7 +27,7 @@ Practical notes.
 * **The paper.** `literature/2012JAM.pdf`, 4 pages; `literature/` is read-only for you.
 * **Scratch files.** Keep helper scripts and scratch files in `scratch/` of your own worktree, not in the shared session scratchpad: other agents use the same names there.
 * **Memory.** One Lean process has 7 GB. Split a slow proof into lemmas; do not raise the limit.
-* **Proofs of the referees.** `/data/lean/papers-lean/MR2993031/scratch/rv*.lean` (absolute path, read-only for you) may have compiled proofs of some steps; copy them.
+* **Proofs of the referees.** `scratch/rv*.lean` in the main folder (local, read-only for you) may have compiled proofs of some steps; copy them.
 * Replace deprecated names (`fourier` is `AddCircle.fourier`).
 * `S →L[ℂ] S →L[ℂ] ℂ` for a *submodule* `S` has no norm instance in this Mathlib (instance mismatch): use bilinear maps `→ₗ` with a bound, or forms on the whole `Lp ℂ 2 μ`.
 * **Names in this Mathlib.** `enorm` in theorem names is now `eNorm` (`Lp.eNorm_toLp`, `eNorm_mul`, `eNorm_integral_le_lintegral_eNorm`, `eLpNorm_one_eq_lintegral_eNorm`). `if_pos`/`if_neg` are `ite_eq_left`/`ite_eq_right`,
