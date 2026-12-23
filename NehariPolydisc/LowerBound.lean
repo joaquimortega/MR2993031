@@ -38,14 +38,11 @@ theorem helsonPoly_eq_pairPoly (d : ℕ) : helsonPoly d = pairPoly (pairEmbeddin
 
 /-- For even `d`, `⌊d/2⌋ / 2 = d/4`. -/
 private theorem half_div_two {d : ℕ} (hd : Even d) : ((d / 2 : ℕ) : ℝ) / 2 = (d : ℝ) / 4 := by
-  obtain ⟨k, rfl⟩ := hd
-  rw [← two_mul, Nat.mul_div_cancel_left k two_pos]; push_cast; ring
+  rw [Nat.cast_div_charZero hd.two_dvd]; push_cast; ring
 
 /-- For even `d`, the power `x^⌊d/2⌋` is the real power `x^(d/2)`. -/
 private theorem pow_half {d : ℕ} (hd : Even d) (x : ℝ) : x ^ (d / 2) = x ^ ((d : ℝ) / 2) := by
-  obtain ⟨k, rfl⟩ := hd
-  rw [← two_mul, Nat.mul_div_cancel_left k two_pos, ← Real.rpow_natCast]
-  congr 1; push_cast; ring
+  rw [← Real.rpow_natCast, Nat.cast_div_charZero hd.two_dvd, Nat.cast_ofNat]
 
 /-- The bound for every `d`, with `⌊d/2⌋` pairs of variables. -/
 theorem le_nehariConst_floor (d : ℕ) :

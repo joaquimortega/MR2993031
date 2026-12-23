@@ -83,34 +83,33 @@ theorem measurePreserving_add_right_torus (t : Torus ι) :
     MeasurePreserving (fun θ ↦ θ + t) (torusMeasure ι) (torusMeasure ι) := by
   refine ⟨Measurable.of_eval fun i ↦ (measurable_pi_apply i).add_const _, ?_⟩
   unfold torusMeasure
-  have := Measure.infinitePi_map_pi (fun _ : ι ↦ (AddCircle.haarAddCircle : Measure UnitAddCircle))
-    (f := fun i x ↦ x + t i) (fun i ↦ measurable_id.add_const _)
-  simp only [(measurePreserving_add_right (AddCircle.haarAddCircle : Measure UnitAddCircle)
-    _).map_eq] at this
-  exact this
+  refine (Measure.infinitePi_map_pi (fun _ : ι ↦ AddCircle.haarAddCircle)
+    (f := fun i x ↦ x + t i) fun i ↦ measurable_id.add_const _).trans ?_
+  simp only [map_add_right_eq_self]
+
+/-- The measure of the torus is translation invariant, as an instance. -/
+instance : (torusMeasure ι).IsAddRightInvariant :=
+  ⟨fun t ↦ (measurePreserving_add_right_torus t).map_eq⟩
+
+/-- Half a period in a variable that occurs in the frequency `n` changes the sign of the
+character. -/
+theorem torusChar_single_half [DecidableEq ι] {n : ι →₀ ℤ} {i : ι} (hi : n i ≠ 0) :
+    torusChar n (Pi.single i ((1 / 2 / (n i : ℝ) : ℝ) : UnitAddCircle)) = -1 := by
+  unfold torusChar Finsupp.prod
+  rw [Finset.prod_eq_single_of_mem i (Finsupp.mem_support_iff.2 hi)]
+  · simpa using AddCircle.fourier_add_half_inv_index hi (one_pos : (0 : ℝ) < 1) 0
+  · intro j _ hj
+    simp [Pi.single_eq_of_ne hj, AddCircle.fourier_apply]
 
 /-- The integral of a character is `0`, except for the trivial one. -/
 theorem integral_torusChar [DecidableEq ι] (n : ι →₀ ℤ) :
     ∫ θ, torusChar n θ ∂torusMeasure ι = if n = 0 then 1 else 0 := by
   split_ifs with h
   · subst h; simp [torusChar]
-  · obtain ⟨i, hi⟩ : ∃ i, n i ≠ 0 := by
-      by_contra! H; exact h (Finsupp.ext H)
-    set t : Torus ι := Pi.single i (((1 : ℝ) / 2 / (n i : ℝ) : ℝ) : UnitAddCircle) with ht
-    have h1 : torusChar n t = -1 := by
-      unfold torusChar Finsupp.prod
-      rw [Finset.prod_eq_single i]
-      · have := AddCircle.fourier_add_half_inv_index (T := (1 : ℝ)) hi one_pos 0
-        simpa [ht] using this
-      · intro j _ hj
-        simp [ht, Pi.single_eq_of_ne hj, AddCircle.fourier_apply]
-      · intro hh; exact absurd (Finsupp.notMem_support_iff.mp hh) hi
-    have h2 : ∫ θ, torusChar n (θ + t) ∂torusMeasure ι = ∫ θ, torusChar n θ ∂torusMeasure ι := by
-      have hm := measurePreserving_add_right_torus t
-      rw [← integral_map hm.measurable.aemeasurable
-        (measurable_torusChar n).aestronglyMeasurable, hm.map_eq]
-    simp only [torusChar_apply_add, h1, mul_neg, mul_one, integral_neg] at h2
-    exact self_eq_neg.mp h2.symm
+  · obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp h
+    exact integral_eq_zero_of_add_right_eq_neg
+      (g := Pi.single i ((1 / 2 / (n i : ℝ) : ℝ) : UnitAddCircle)) fun θ ↦ by
+        rw [torusChar_apply_add, torusChar_single_half hi, mul_neg_one]
 
 /-! ### Polynomials on the torus -/
 
@@ -129,6 +128,11 @@ theorem polyFun_eq_sum (p : MvPolynomial ι ℂ) (θ : Torus ι) :
   conv_lhs => rw [p.as_sum]
   simp only [← polyFun_monomial]
   exact map_sum _ _ _
+
+/-- The constant polynomial `1` has the value `1`. -/
+@[simp]
+theorem polyFun_one (θ : Torus ι) : polyFun (1 : MvPolynomial ι ℂ) θ = 1 :=
+  map_one _
 
 /-- The values of a product of polynomials are the products of the values. -/
 theorem polyFun_mul (f g : MvPolynomial ι ℂ) (θ : Torus ι) :
@@ -169,12 +173,12 @@ theorem eLpNorm_polyFun_smul (c : ℂ) (p : MvPolynomial ι ℂ) (q : ℝ≥0∞
 /-- The constant polynomial `1` has norm `1` in every `L^q(𝕋^ι)`, `q ≠ 0`. -/
 theorem eLpNorm_polyFun_one (q : ℝ≥0∞) (hq : q ≠ 0) :
     eLpNorm (polyFun (1 : MvPolynomial ι ℂ)) q (torusMeasure ι) = 1 := by
-  have : polyFun (1 : MvPolynomial ι ℂ) = fun _ ↦ 1 := by ext θ; simp [polyFun]
+  have : polyFun (1 : MvPolynomial ι ℂ) = fun _ ↦ 1 := funext polyFun_one
   rw [this, eLpNorm_const _ hq (NeZero.ne _)]
   simp
 
 /-- The holomorphic polynomials as elements of `L^q(𝕋^ι)`. -/
-def polyLp (q : ℝ≥0∞) [Fact (1 ≤ q)] :
+def polyLp (q : ℝ≥0∞) :
     MvPolynomial ι ℂ →ₗ[ℂ] Lp ℂ q (torusMeasure ι) where
   toFun p := (memLp_polyFun p q).toLp
   map_add' p r := by
@@ -192,6 +196,7 @@ section
 
 variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
+omit [Fact (1 ≤ q)] in
 /-- The class of a polynomial in `L^q` is represented by the polynomial. -/
 theorem coeFn_polyLp (p : MvPolynomial ι ℂ) : polyLp q p =ᵐ[torusMeasure ι] polyFun p :=
   MemLp.coeFn_toLp (memLp_polyFun p q)
@@ -201,6 +206,7 @@ theorem eNorm_polyLp (p : MvPolynomial ι ℂ) :
     ‖polyLp q p‖ₑ = eLpNorm (polyFun p) q (torusMeasure ι) :=
   Lp.eNorm_toLp (memLp_polyFun p q)
 
+omit [Fact (1 ≤ q)] in
 /-- An element of `L^q` that is a.e. equal to a polynomial is the class of this polynomial. -/
 theorem polyLp_eq_of_ae_eq {f : Lp ℂ q (torusMeasure ι)} {p : MvPolynomial ι ℂ}
     (h : f =ᵐ[torusMeasure ι] polyFun p) : f = polyLp q p :=
@@ -230,21 +236,7 @@ theorem exists_norm_sub_polyLp_lt {f : Lp ℂ q (torusMeasure ι)} (hf : f ∈ h
 
 end
 
-/-! ### The inclusion of `L²` in `L¹` -/
-
-/-- A function of `L²(𝕋^ι)` as an element of `L¹(𝕋^ι)`. -/
-def inclLp (f : Lp ℂ 2 (torusMeasure ι)) : Lp ℂ 1 (torusMeasure ι) :=
-  ((Lp.memLp f).mono_exponent one_le_two).toLp
-
-/-- The inclusion of `L²` in `L¹` does not change the function. -/
-theorem coeFn_inclLp (f : Lp ℂ 2 (torusMeasure ι)) : inclLp f =ᵐ[torusMeasure ι] f :=
-  MemLp.coeFn_toLp _
-
-/-- The inclusion of `L²` in `L¹` of the probability space `𝕋^ι` is a contraction. -/
-theorem norm_inclLp_le (f : Lp ℂ 2 (torusMeasure ι)) : ‖inclLp f‖ ≤ ‖f‖ := by
-  rw [inclLp, Lp.norm_toLp, Lp.norm_def]
-  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f)
-    (eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
+/-! ### Products of two functions of `L²` -/
 
 /-- The Cauchy–Schwarz inequality for the product of two functions of `L²`. -/
 theorem lintegral_eNorm_mul_le (g h : Lp ℂ 2 (torusMeasure ι)) :
@@ -396,21 +388,8 @@ variable {κ : Type*} (e : ι ↪ κ)
 
 /-- The projection of the torus `𝕋^κ` on `𝕋^ι` preserves the measure. -/
 theorem measurePreserving_comp_embedding :
-    MeasurePreserving (fun θ : Torus κ ↦ θ ∘ e) (torusMeasure κ) (torusMeasure ι) := by
-  classical
-  have hm : Measurable fun θ : Torus κ ↦ θ ∘ e :=
-    Measurable.of_eval fun i ↦ measurable_pi_apply (e i)
-  refine ⟨hm, ?_⟩
-  refine Measure.eq_infinitePi _ fun s t ht ↦ ?_
-  have hpre : (fun θ : Torus κ ↦ θ ∘ e) ⁻¹' ((s : Set ι).pi t) =
-      ((s.map e : Finset κ) : Set κ).pi (Function.extend e t fun _ ↦ Set.univ) := by
-    ext θ
-    simp [Set.mem_pi, e.injective.extend_apply]
-  rw [Measure.map_apply hm (.pi s.countable_toSet ht), hpre, torusMeasure,
-    Measure.infinitePi_pi]
-  · simp [Finset.prod_map, e.injective.extend_apply]
-  · intro k hk
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hk
-    rw [e.injective.extend_apply]; exact ht i hi
+    MeasurePreserving (fun θ : Torus κ ↦ θ ∘ e) (torusMeasure κ) (torusMeasure ι) :=
+  ⟨Measurable.of_eval fun i ↦ measurable_pi_apply (e i),
+    Measure.map_infinitePi_infinitePi_of_inj e.injective⟩
 
 end Nehari

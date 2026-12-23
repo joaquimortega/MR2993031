@@ -12,11 +12,6 @@ public import NehariPolydisc.Symbol
 
 A function of the variables `ι` is a function of more variables. The constant in Nehari's theorem
 does not decrease when variables are added.
-
-## Implementation notes
-
-`hankelForm_pullbackLp` holds for every `ψ ∈ L²`: a monomial with a variable outside `ι` is
-treated by a translation in this variable, not by density of the polynomials in `H²`.
 -/
 
 @[expose] public noncomputable section
@@ -108,41 +103,20 @@ private theorem hankelForm_pullbackLp_monomial_eq_zero (ψ : Lp ℂ 2 (torusMeas
   classical
   obtain ⟨k, hk, hke⟩ := Set.not_subset.1 hγ
   have hγk : toFreq γ k ≠ 0 := by simpa [toFreq] using hk
-  let t : Torus κ := Pi.single k (((1 / 2 / (toFreq γ k : ℤ) : ℝ)) : UnitAddCircle)
-  have ht : torusChar (toFreq γ) t = -1 := by
-    have h1 : torusChar (toFreq γ) t = AddCircle.fourier (toFreq γ k) (t k) := by
-      rw [torusChar, Finsupp.prod, Finset.prod_eq_single_of_mem k
-        (Finsupp.mem_support_iff.2 hγk)]
-      intro j _ hj
-      simp [t, Pi.single_eq_of_ne hj]
-    rw [h1]
-    simpa [t] using AddCircle.fourier_add_half_inv_index hγk (one_pos : (0 : ℝ) < 1) 0
+  set t : Torus κ := Pi.single k ((1 / 2 / (toFreq γ k : ℝ) : ℝ) : UnitAddCircle) with ht
   have hte (θ : Torus κ) : (θ + t) ∘ e = θ ∘ e := by
     ext i
     have : e i ≠ k := fun h ↦ hke ⟨i, h⟩
-    simp [t, Pi.single_eq_of_ne this]
-  set F : Torus κ → ℂ := fun θ ↦ polyFun (MvPolynomial.monomial γ c) θ * conj (ψ (θ ∘ e))
+    simp [ht, Pi.single_eq_of_ne this]
   have h0 : hankelForm (pullbackLp e ψ) (MvPolynomial.monomial γ c) =
-      ∫ θ, F θ ∂torusMeasure κ := by
+      ∫ θ, polyFun (MvPolynomial.monomial γ c) θ * conj (ψ (θ ∘ e)) ∂torusMeasure κ := by
     refine integral_congr_ae ?_
     filter_upwards [coeFn_pullbackLp e ψ] with θ hθ
     rw [hθ]
-  have hF (θ : Torus κ) : F (θ + t) = -F θ := by
-    simp only [F, hte, polyFun_monomial, torusChar_apply_add, ht]
-    ring
-  have hFm : AEStronglyMeasurable F (torusMeasure κ) :=
-    (measurable_polyFun _).aestronglyMeasurable.mul
-      (Complex.continuous_conj.comp_aestronglyMeasurable
-        ((Lp.aestronglyMeasurable ψ).comp_measurePreserving
-          (measurePreserving_comp_embedding e)))
-  have h1 : ∫ θ, F (θ + t) ∂torusMeasure κ = ∫ θ, F θ ∂torusMeasure κ := by
-    have hm := measurePreserving_add_right_torus t
-    rw [← hm.map_eq] at hFm
-    conv_rhs => rw [← hm.map_eq]
-    exact (integral_map hm.measurable.aemeasurable hFm).symm
-  simp only [hF, integral_neg] at h1
   rw [h0]
-  exact self_eq_neg.1 h1.symm
+  refine integral_eq_zero_of_add_right_eq_neg (g := t) fun θ ↦ ?_
+  rw [hte, polyFun_monomial, polyFun_monomial, torusChar_apply_add, torusChar_single_half hγk]
+  ring
 
 /-- The functional of a function of the variables `ι` does not see the other variables. -/
 theorem hankelForm_pullbackLp (ψ : Lp ℂ 2 (torusMeasure ι)) (p : MvPolynomial κ ℂ) :

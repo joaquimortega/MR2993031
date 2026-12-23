@@ -58,6 +58,19 @@ theorem eNorm_hankelForm_mul_le (ψ : Lp ℂ 2 (torusMeasure ι)) (f g : MvPolyn
   rw [he, eNorm_mul, eNorm_mul, ha', hb', mul_comm (hankelNorm ψ)]
   gcongr
 
+/-- The class of the constant polynomial `1` has norm `1` in `L²`. -/
+private theorem norm_polyLp_one : ‖polyLp 2 (1 : MvPolynomial ι ℂ)‖ = 1 := by
+  rw [← toReal_eNorm, eNorm_polyLp, eLpNorm_polyFun_one _ two_ne_zero, ENNReal.toReal_one]
+
+/-- The bound `‖H_ψ‖ ‖f‖₂ ‖g‖₂` for a bounded form, in real numbers. -/
+private theorem norm_hankelForm_mul_le {ψ : Lp ℂ 2 (torusMeasure ι)} (hψ : hankelNorm ψ ≠ ∞)
+    (f g : MvPolynomial ι ℂ) :
+    ‖hankelForm ψ (f * g)‖ ≤ (hankelNorm ψ).toReal * (‖polyLp 2 f‖ * ‖polyLp 2 g‖) := by
+  have h := eNorm_hankelForm_mul_le ψ f g
+  rw [← eNorm_polyLp, ← eNorm_polyLp] at h
+  have := ENNReal.toReal_mono (by finiteness) h
+  simpa only [ENNReal.toReal_mul, toReal_eNorm] using this
+
 /-- `‖H_ψ‖ ≤ M` if and only if `|H_ψ(f g)| ≤ M ‖f‖₂ ‖g‖₂` for all polynomials `f`, `g`. -/
 theorem hankelNorm_le_iff {ψ : Lp ℂ 2 (torusMeasure ι)} {M : ℝ≥0∞} :
     hankelNorm ψ ≤ M ↔ ∀ f g : MvPolynomial ι ℂ, ‖hankelForm ψ (f * g)‖ₑ ≤
@@ -92,9 +105,7 @@ private theorem norm_le_of_forall_hankelForm {ψ : Lp ℂ 2 (torusMeasure ι)}
   have h3 : ‖ψ‖ * ‖ψ‖ ≤ M * ‖ψ‖ := by simpa [pow_two] using h2
   rcases (norm_nonneg ψ).eq_or_lt with h0 | h0
   · have h4 : (0 : ℝ) ≤ M * ‖polyLp 2 (1 : MvPolynomial ι ℂ)‖ := (norm_nonneg _).trans (h 1)
-    have h5 : ‖polyLp 2 (1 : MvPolynomial ι ℂ)‖ = 1 := by
-      rw [← toReal_eNorm, eNorm_polyLp, eLpNorm_polyFun_one _ two_ne_zero]; rfl
-    rw [← h0]; simpa [h5] using h4
+    rw [← h0]; simpa [norm_polyLp_one] using h4
   · exact le_of_mul_le_mul_right h3 h0
 
 /-- The norm of `ψ ∈ H²` is at most the norm of its Hankel form. -/
@@ -104,10 +115,7 @@ theorem eNorm_le_hankelNorm {ψ : Lp ℂ 2 (torusMeasure ι)} (hψ : ψ ∈ hard
   · simp [ht]
   rw [← ofReal_norm, ← ENNReal.ofReal_toReal ht]
   refine ENNReal.ofReal_le_ofReal (norm_le_of_forall_hankelForm hψ fun p ↦ ?_)
-  have h := eNorm_hankelForm_mul_le ψ p 1
-  rw [mul_one, eLpNorm_polyFun_one _ two_ne_zero, mul_one, ← eNorm_polyLp] at h
-  have := ENNReal.toReal_mono (ENNReal.mul_ne_top ht (by simp)) h
-  simpa [ENNReal.toReal_mul] using this
+  simpa [norm_polyLp_one] using norm_hankelForm_mul_le ht p 1
 
 /-- A Hankel form with symbol in `H²` vanishes only for the symbol `0`. -/
 theorem hankelNorm_eq_zero {ψ : Lp ℂ 2 (torusMeasure ι)} (hψ : ψ ∈ hardySpace ι 2) :
@@ -260,19 +268,14 @@ private theorem exists_inner_eq_integral (r : MvPolynomial ι ℂ) (g : Lp ℂ 2
 private theorem norm_integral_polyLp_mul_le (r p q : MvPolynomial ι ℂ) :
     ‖∫ θ, polyLp 2 p θ * polyLp 2 q θ * conj (polyFun r θ) ∂torusMeasure ι‖ ≤
       (hankelNorm (polyLp 2 r)).toReal * ‖polyLp 2 p‖ * ‖polyLp 2 q‖ := by
-  have hN : hankelNorm (polyLp 2 r) = ENNReal.ofReal (hankelNorm (polyLp 2 r)).toReal :=
-    (ENNReal.ofReal_toReal (hankelNorm_polyLp_ne_top r)).symm
   have h1 : ∫ θ, polyLp 2 p θ * polyLp 2 q θ * conj (polyFun r θ) ∂torusMeasure ι =
       hankelForm (polyLp 2 r) (p * q) := by
     refine integral_congr_ae ?_
     filter_upwards [coeFn_polyLp (q := 2) p, coeFn_polyLp (q := 2) q, coeFn_polyLp (q := 2) r]
       with θ h1 h2 h3
-    rw [h1, h2, h3]; simp [polyFun]
-  have h2 := eNorm_hankelForm_mul_le (polyLp 2 r) p q
-  rw [← eNorm_polyLp, ← eNorm_polyLp, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm, hN,
-    ← ENNReal.ofReal_mul (norm_nonneg _), ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-    ENNReal.ofReal_le_ofReal_iff (by positivity)] at h2
-  rw [h1, mul_assoc]; exact h2
+    rw [h1, h2, h3, polyFun_mul]
+  rw [h1, mul_assoc]
+  exact norm_hankelForm_mul_le (hankelNorm_polyLp_ne_top r) p q
 
 /-- The form of a polynomial symbol on products of functions of `H²`. -/
 theorem eNorm_integral_mul_mul_conj_polyFun_le (r : MvPolynomial ι ℂ)
@@ -356,9 +359,8 @@ theorem weakNorm_congr {f g : Torus ι → ℂ} (h : f =ᵐ[torusMeasure ι] g) 
 /-- The factorization `p · 1` shows that `‖p‖_{1,w} ≤ ‖p‖₂`. -/
 theorem weakNorm_polyFun_le (p : MvPolynomial ι ℂ) :
     weakNorm (polyFun p) ≤ eLpNorm (polyFun p) 2 (torusMeasure ι) := by
-  have h1 : polyFun (1 : MvPolynomial ι ℂ) = fun _ ↦ 1 := by ext θ; simp [polyFun]
   have h2 : ‖polyLp 2 (1 : MvPolynomial ι ℂ)‖ₑ = 1 := by
-    rw [eNorm_polyLp, h1, eLpNorm_const _ two_ne_zero (NeZero.ne _)]; simp
+    rw [eNorm_polyLp, eLpNorm_polyFun_one _ two_ne_zero]
   refine iInf₂_le_of_le (Pi.single 0 (polyLp 2 p)) (Pi.single 0 (polyLp 2 1))
     (iInf₂_le_of_le ?_ ?_ (iInf_le_of_le ?_ ?_))
   · intro j
@@ -372,7 +374,7 @@ theorem weakNorm_polyFun_le (p : MvPolynomial ι ℂ) :
   · filter_upwards [coeFn_polyLp (q := 2) p, coeFn_polyLp (q := 2) (1 : MvPolynomial ι ℂ)]
       with θ h3 h4
     convert hasSum_single (α := ℂ) 0 ?_ using 1
-    · simp [h3, h4, h1]
+    · simp [h3, h4]
     · intro j hj
       simp [Pi.single_eq_of_ne hj]
   · rw [tsum_eq_single 0 fun j hj ↦ by simp [Pi.single_eq_of_ne hj]]

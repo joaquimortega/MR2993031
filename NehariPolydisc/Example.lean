@@ -283,19 +283,16 @@ theorem sum_coeff_pairPoly_mul_le (α : ι →₀ ℕ) (t : Finset (ι →₀ �
 /-- `|1 + z|` at `z = e^{2πix}` is `2 |cos πx|`. -/
 private theorem norm_one_add_toCircle (x : ℝ) :
     ‖1 + (AddCircle.toCircle (x : UnitAddCircle) : ℂ)‖ = 2 * |Real.cos (Real.pi * x)| := by
-  set w : ℂ := (Real.pi : ℂ) * x with hw
-  have h1 : (AddCircle.toCircle (x : UnitAddCircle) : ℂ) = Complex.exp (w * Complex.I) ^ 2 := by
-    rw [AddCircle.toCircle_apply_mk, Circle.coe_exp, ← Complex.exp_natCast_mul]
-    congr 1; push_cast; ring
-  have h2 : ‖Complex.exp (w * Complex.I)‖ = 1 := by
-    rw [hw, ← Complex.ofReal_mul]; exact Complex.norm_exp_ofReal_mul_I _
-  have h3 : 1 + Complex.exp (w * Complex.I) ^ 2 =
-      Complex.exp (w * Complex.I) * ((2 * Real.cos (Real.pi * x) : ℝ) : ℂ) := by
-    have h4 : Complex.exp (w * Complex.I) * Complex.exp (-w * Complex.I) = 1 := by
-      rw [← Complex.exp_add]; simp
-    push_cast
-    rw [← hw, Complex.two_cos, mul_add, h4]; ring
-  rw [h1, h3, norm_mul, h2, one_mul, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_two]
+  have h : -(AddCircle.toCircle (x : UnitAddCircle) : ℂ) =
+      Complex.exp (Complex.I * (2 * Real.pi * x + Real.pi : ℝ)) := by
+    rw [AddCircle.toCircle_apply_mk, Circle.coe_exp, Complex.ofReal_add, mul_add,
+      Complex.exp_add, mul_comm Complex.I (Real.pi : ℂ), Complex.exp_pi_mul_I, mul_neg_one,
+      mul_comm Complex.I]
+    congr 3; push_cast; ring
+  rw [← norm_neg, neg_add', sub_eq_add_neg, add_comm, ← sub_eq_add_neg, h,
+    Complex.norm_exp_I_mul_ofReal_sub_one,
+    show (2 * Real.pi * x + Real.pi) / 2 = Real.pi * x + Real.pi / 2 by ring,
+    Real.sin_add_pi_div_two, Real.norm_eq_abs, abs_mul, abs_two]
 
 /-- The mean of `|1 + z|` on the circle is `4/π`. -/
 theorem integral_norm_one_add_toCircle :
@@ -372,6 +369,14 @@ theorem eLpNorm_pairPoly_two :
     ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
   congr 1; ring
 
+/-- The norm of the number `2^m`, in `[0, ∞]`. -/
+private theorem eNorm_two_pow (m : ℕ) : ‖(2 : ℂ) ^ m‖ₑ = ENNReal.ofReal (2 ^ m) := by
+  rw [← ofReal_norm]; simp
+
+/-- The number `2^{m/2}` is not `0` in `[0, ∞]`. -/
+private theorem ofReal_two_rpow_ne_zero (x : ℝ) : ENNReal.ofReal (2 ^ x) ≠ 0 :=
+  (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos two_pos x)).ne'
+
 /-- `2^{m/2} · 2^{m/2} = 2^m`, in `[0, ∞]`. -/
 private theorem ofReal_rpow_half_mul_self (m : ℕ) :
     ENNReal.ofReal (2 ^ ((m : ℝ) / 2)) * ENNReal.ofReal (2 ^ ((m : ℝ) / 2)) =
@@ -410,12 +415,8 @@ theorem hankelNorm_pairPoly :
   refine le_antisymm (hankelNorm_pairPoly_le e) ?_
   have h := eNorm_hankelForm_mul_le (polyLp 2 (pairPoly e)) (pairPoly e) 1
   rw [mul_one, hankelForm_pairPoly_self, eLpNorm_polyFun_one _ two_ne_zero, mul_one,
-    eLpNorm_pairPoly_two] at h
-  have h0 : ENNReal.ofReal ((2 : ℝ) ^ ((m : ℝ) / 2)) ≠ 0 := by
-    rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]; positivity
-  have h1 : ‖(2 : ℂ) ^ m‖ₑ = ENNReal.ofReal (2 ^ m) := by rw [← ofReal_norm]; simp
-  rw [h1, ← ofReal_rpow_half_mul_self] at h
-  exact (ENNReal.mul_le_mul_iff_left h0 ENNReal.ofReal_ne_top).mp h
+    eLpNorm_pairPoly_two, eNorm_two_pow, ← ofReal_rpow_half_mul_self] at h
+  exact (ENNReal.mul_le_mul_iff_left (ofReal_two_rpow_ne_zero _) ENNReal.ofReal_ne_top).mp h
 
 /-- The variables of the `m` pairs, as a point of `(𝕋²)^m`, are uniformly distributed. -/
 private theorem measurePreserving_curry_comp :
@@ -460,8 +461,7 @@ theorem eLpNorm_pairPoly_one :
 theorem le_symbolNorm_pairPoly :
     ENNReal.ofReal ((Real.pi / 2) ^ m) ≤ symbolNorm (polyLp 2 (pairPoly e)) := by
   have h := eNorm_hankelForm_le_symbolNorm (polyLp 2 (pairPoly e)) (pairPoly e)
-  rw [hankelForm_pairPoly_self, eLpNorm_pairPoly_one,
-    show ‖(2 : ℂ) ^ m‖ₑ = ENNReal.ofReal (2 ^ m) by rw [← ofReal_norm]; simp] at h
+  rw [hankelForm_pairPoly_self, eLpNorm_pairPoly_one, eNorm_two_pow] at h
   have hp : (0 : ℝ) < (4 / Real.pi) ^ m := by have := Real.pi_pos; positivity
   rw [← ENNReal.div_le_iff (by simpa using hp) ENNReal.ofReal_ne_top,
     ← ENNReal.ofReal_div_of_pos hp, ← div_pow] at h
@@ -469,13 +469,17 @@ theorem le_symbolNorm_pairPoly :
   have := Real.pi_pos.ne'
   field_simp; norm_num
 
+/-- `x^m = (x²)^{m/2}` for `x ≥ 0`. -/
+private theorem pow_eq_sq_rpow_half {x : ℝ} (hx : 0 ≤ x) (m : ℕ) :
+    x ^ m = (x ^ 2) ^ ((m : ℝ) / 2) := by
+  rw [← Real.rpow_natCast_mul hx, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero,
+    Real.rpow_natCast]
+
 /-- `(π/2)^m / 2^{m/2} = (π²/8)^{m/2}`. -/
 private theorem pi_div_two_pow_div (m : ℕ) : (Real.pi / 2) ^ m / 2 ^ ((m : ℝ) / 2) =
     (Real.pi ^ 2 / 8) ^ ((m : ℝ) / 2) := by
   have := Real.pi_pos
-  rw [show (Real.pi / 2) ^ m = ((Real.pi / 2) ^ 2) ^ ((m : ℝ) / 2) by
-    rw [← Real.rpow_natCast (Real.pi / 2) 2, ← Real.rpow_mul (by positivity),
-      ← Real.rpow_natCast]; congr 1; push_cast; ring, ← Real.div_rpow (by positivity) zero_le_two]
+  rw [pow_eq_sq_rpow_half (by positivity), ← Real.div_rpow (by positivity) zero_le_two]
   congr 1; ring
 
 include e in
@@ -500,22 +504,15 @@ theorem weakNorm_pairPoly :
     refine integral_congr_ae ?_
     filter_upwards [coeFn_polyLp (q := 2) (pairPoly e)] with θ hθ
     rw [hθ]
-  have h0 : ENNReal.ofReal ((2 : ℝ) ^ ((m : ℝ) / 2)) ≠ 0 := by
-    rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]; positivity
-  have h2 : ‖(2 : ℂ) ^ m‖ₑ = ENNReal.ofReal (2 ^ ((m : ℝ) / 2)) *
-      ENNReal.ofReal (2 ^ ((m : ℝ) / 2)) := by
-    rw [← ofReal_norm, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add two_pos, add_halves,
-      Real.rpow_natCast]; simp
-  rw [h1, h2, hankelNorm_pairPoly] at h
-  exact (ENNReal.mul_le_mul_iff_right h0 ENNReal.ofReal_ne_top).mp h
+  rw [h1, eNorm_two_pow, ← ofReal_rpow_half_mul_self, hankelNorm_pairPoly] at h
+  exact (ENNReal.mul_le_mul_iff_right (ofReal_two_rpow_ne_zero _) ENNReal.ofReal_ne_top).mp h
 
 /-- `2^{m/2} / (4/π)^m = (π²/8)^{m/2}`. -/
 private theorem two_rpow_div (m : ℕ) : (2 : ℝ) ^ ((m : ℝ) / 2) / (4 / Real.pi) ^ m =
     (Real.pi ^ 2 / 8) ^ ((m : ℝ) / 2) := by
   have := Real.pi_pos
-  rw [show (4 / Real.pi) ^ m = ((4 / Real.pi) ^ 2) ^ ((m : ℝ) / 2) by
-    rw [← Real.rpow_natCast (4 / Real.pi) 2, ← Real.rpow_mul (by positivity),
-      ← Real.rpow_natCast]; congr 1; push_cast; ring, ← Real.div_rpow zero_le_two (by positivity)]
+  rw [pow_eq_sq_rpow_half (x := 4 / Real.pi) (by positivity),
+    ← Real.div_rpow zero_le_two (by positivity)]
   congr 1; field_simp; norm_num
 
 include e in

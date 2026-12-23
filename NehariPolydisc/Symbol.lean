@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import NehariPolydisc.HankelForm
+import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.Lp.Exponent
 
 /-!
 # Symbols of minimal norm
@@ -25,104 +27,40 @@ namespace Nehari
 variable {ι : Type*}
 
 /-- **Hahn–Banach.** A functional on the polynomials, bounded by `M` for the norm of `L¹`, is the
-restriction of a linear functional on `L¹(𝕋^ι)` with the same bound. -/
+restriction of a continuous linear functional on `L¹(𝕋^ι)` with the same bound. -/
 private theorem exists_extension_lp_one (Λ : MvPolynomial ι ℂ →ₗ[ℂ] ℂ) (M : NNReal)
     (h : ∀ p, ‖Λ p‖ₑ ≤ M * eLpNorm (polyFun p) 1 (torusMeasure ι)) :
-    ∃ L : Lp ℂ 1 (torusMeasure ι) →ₗ[ℂ] ℂ,
-      (∀ p, L (polyLp 1 p) = Λ p) ∧ ∀ x, ‖L x‖ ≤ M * ‖x‖ := by
+    ∃ L : Lp ℂ 1 (torusMeasure ι) →L[ℂ] ℂ, (∀ p, L (polyLp 1 p) = Λ p) ∧ ‖L‖ ≤ M := by
   let e := LinearEquiv.ofInjective (polyLp (ι := ι) 1) polyLp_injective
-  obtain ⟨L, hL, hL'⟩ := Module.Dual.exists_extension_of_le_seminorm
-    (LinearMap.range (polyLp (ι := ι) 1)) (Λ ∘ₗ e.symm.toLinearMap)
-    (p := M • normSeminorm ℂ (Lp ℂ 1 (torusMeasure ι))) (by
-      intro x
-      obtain ⟨p, rfl⟩ := e.surjective x
-      have h1 : ‖Λ p‖ₑ ≤ M * ‖polyLp 1 p‖ₑ := by rw [eNorm_polyLp]; exact h p
-      have h2 : ‖Λ p‖₊ ≤ M * ‖polyLp 1 p‖₊ := by
-        rw [← ENNReal.coe_le_coe, ENNReal.coe_mul]; exact h1
-      simpa [e, NNReal.smul_def] using (show ‖Λ p‖ ≤ M * ‖polyLp 1 p‖ from h2))
-  replace hL' : ∀ x, ‖L x‖ ≤ M * ‖x‖ := hL'
-  have hLp : ∀ p, L (polyLp 1 p) = Λ p := by
-    intro p
-    have := hL (e p)
-    simpa [e] using this
-  exact ⟨L, hLp, hL'⟩
+  have hb : ∀ x, ‖(Λ ∘ₗ e.symm.toLinearMap) x‖ ≤ M * ‖x‖ := by
+    intro x
+    obtain ⟨p, rfl⟩ := e.surjective x
+    have h1 : ‖Λ p‖ₑ ≤ M * ‖polyLp 1 p‖ₑ := by rw [eNorm_polyLp]; exact h p
+    have h2 := ENNReal.toReal_mono (by finiteness) h1
+    simpa [e] using h2
+  obtain ⟨L, hL, hL'⟩ := exists_extension_norm_eq _ ((Λ ∘ₗ e.symm.toLinearMap).mkContinuous M hb)
+  refine ⟨L, fun p ↦ ?_, hL'.trans_le (LinearMap.mkContinuous_norm_le _ M.coe_nonneg _)⟩
+  simpa [e] using hL (e p)
 
-/-- A functional on `L¹(𝕋^ι)` is represented on `L²` by the inner product with a function of
-`L²`. -/
-private theorem exists_inner_eq_apply_inclLp (L : Lp ℂ 1 (torusMeasure ι) →ₗ[ℂ] ℂ) (M : NNReal)
-    (hL' : ∀ x, ‖L x‖ ≤ M * ‖x‖) :
-    ∃ φ : Lp ℂ 2 (torusMeasure ι), ∀ f, inner ℂ φ f = L (inclLp f) := by
-  let ℓ : Lp ℂ 2 (torusMeasure ι) →L[ℂ] ℂ := LinearMap.mkContinuous
-    { toFun := fun f ↦ L (inclLp f)
-      map_add' := fun f g ↦ by
-        rw [← map_add]
-        congr 1
-        refine Lp.ext ?_
-        filter_upwards [coeFn_inclLp (f + g), coeFn_inclLp f, coeFn_inclLp g, Lp.coeFn_add f g,
-          Lp.coeFn_add (inclLp f) (inclLp g)] with θ h1 h2 h3 h4 h5
-        rw [h1, h4, h5, Pi.add_apply, Pi.add_apply, h2, h3]
-      map_smul' := fun c f ↦ by
-        rw [RingHom.id_apply, ← map_smul]
-        congr 1
-        refine Lp.ext ?_
-        filter_upwards [coeFn_inclLp (c • f), coeFn_inclLp f, Lp.coeFn_smul c f,
-          Lp.coeFn_smul c (inclLp f)] with θ h1 h2 h3 h4
-        rw [h1, h3, h4, Pi.smul_apply, Pi.smul_apply, h2] } (M : ℝ) (fun f ↦
-          (hL' _).trans (by gcongr; exact norm_inclLp_le f))
-  have hℓ : ∀ f, ℓ f = L (inclLp f) := fun f ↦ rfl
-  refine ⟨(InnerProductSpace.toDual ℂ (Lp ℂ 2 (torusMeasure ι))).symm ℓ, fun f ↦ ?_⟩
-  rw [InnerProductSpace.toDual_symm_apply, hℓ]
-
-/-- If `|⟨φ, f⟩| ≤ M ‖f‖₁` for all `f` in `L²`, then `|φ| ≤ M` almost everywhere. -/
-private theorem ae_norm_le_of_forall_inner {φ : Lp ℂ 2 (torusMeasure ι)} {M : NNReal}
-    (h : ∀ f : Lp ℂ 2 (torusMeasure ι), ‖(inner ℂ φ f : ℂ)‖ ≤ M * ‖inclLp f‖) :
-    ∀ᵐ θ ∂torusMeasure ι, ‖φ θ‖ ≤ (M : ℝ) := by
-  have hφm : Measurable φ := (Lp.stronglyMeasurable φ).measurable
-  have hφi : Integrable φ (torusMeasure ι) :=
-    memLp_one_iff_integrable.mp ((Lp.memLp φ).mono_exponent one_le_two)
-  refine ae_le_of_forall_setIntegral_le hφi.norm (integrable_const _) fun s hs _ ↦ ?_
-  set g : Torus ι → ℂ := s.indicator fun θ ↦ φ θ / ‖φ θ‖ with hg
-  have hgm : Measurable g :=
-    (hφm.div (Complex.measurable_ofReal.comp hφm.norm)).indicator hs
-  have hgb : ∀ θ, ‖g θ‖ ≤ s.indicator 1 θ := by
-    intro θ
-    by_cases hθ : θ ∈ s
-    · simp only [hg, Set.indicator_of_mem hθ, norm_div, Complex.norm_real, norm_norm,
-        Pi.one_apply]
-      exact div_self_le_one _
-    · simp [hg, hθ]
-  have hgL : MemLp g 2 (torusMeasure ι) :=
-    MemLp.of_bound hgm.aestronglyMeasurable 1 (.of_forall fun θ ↦
-      (hgb θ).trans (Set.indicator_le_self' (by simp) θ))
-  have h1 : (inner ℂ φ hgL.toLp : ℂ) = ((∫ θ in s, ‖φ θ‖ ∂torusMeasure ι : ℝ) : ℂ) := by
-    rw [L2.inner_def, ← integral_complex_ofReal, ← integral_indicator hs]
+/-- If `|⟨φ, f⟩| ≤ M ‖f‖₁` for all `f` in `L²`, then `‖φ‖_∞ ≤ M`. -/
+private theorem eLpNorm_top_le_of_forall_inner {φ : Lp ℂ 2 (torusMeasure ι)} {M : NNReal}
+    (h : ∀ f : Lp ℂ 2 (torusMeasure ι),
+      ‖(inner ℂ φ f : ℂ)‖ₑ ≤ M * eLpNorm f 1 (torusMeasure ι)) :
+    eLpNorm φ ∞ (torusMeasure ι) ≤ M := by
+  have hm : AEStronglyMeasurable (fun θ ↦ conj (φ θ)) (torusMeasure ι) :=
+    RCLike.continuous_conj.comp_aestronglyMeasurable (Lp.aestronglyMeasurable φ)
+  rw [← eLpNorm_congr_norm_ae hm (Lp.aestronglyMeasurable φ)
+    (.of_forall fun θ ↦ RCLike.norm_conj (φ θ))]
+  refine hm.eLpNorm_top_le_of_forall_enorm_integral_mul_le fun g _ ↦ ?_
+  have hg2 : MemLp g 2 (torusMeasure ι) :=
+    (SimpleFunc.memLp_top g _).mono_exponent le_top
+  have h1 : ∫ θ, conj (φ θ) * g θ ∂torusMeasure ι = inner ℂ φ hg2.toLp := by
+    rw [L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [hgL.coeFn_toLp] with θ hθ
-    rw [hθ, RCLike.inner_apply]
-    by_cases hs' : θ ∈ s
-    · simp only [hg, Set.indicator_of_mem hs']
-      by_cases h0 : φ θ = 0
-      · simp [h0]
-      · have : (‖φ θ‖ : ℂ) ≠ 0 := by simpa using h0
-        rw [div_mul_eq_mul_div, RCLike.mul_conj, div_eq_iff this, pow_two]
-        rfl
-    · simp [hg, hs']
-  have h2 : ‖inclLp hgL.toLp‖ ≤ (torusMeasure ι).real s := by
-    rw [Lp.norm_def, measureReal_def]
-    refine ENNReal.toReal_mono (measure_ne_top _ _) ?_
-    rw [eLpNorm_congr_ae ((coeFn_inclLp _).trans hgL.coeFn_toLp),
-      eLpNorm_one_eq_lintegral_eNorm hgm.aestronglyMeasurable, ← lintegral_indicator_one hs]
-    refine lintegral_mono fun θ ↦ ?_
-    have := hgb θ
-    by_cases hs' : θ ∈ s
-    · rw [Set.indicator_of_mem hs'] at this ⊢
-      rw [← ofReal_norm]
-      exact ENNReal.ofReal_le_one.mpr this
-    · simp [hg, hs']
-  have h3 := h hgL.toLp
-  rw [h1, Complex.norm_real, Real.norm_of_nonneg (by positivity)] at h3
-  rw [setIntegral_const, smul_eq_mul, mul_comm]
-  exact h3.trans (by gcongr)
+    filter_upwards [hg2.coeFn_toLp] with θ hθ
+    rw [hθ, RCLike.inner_apply, mul_comm]
+  rw [h1, ← eLpNorm_congr_ae hg2.coeFn_toLp]
+  exact h _
 
 /-- **Duality.** A functional on the polynomials, bounded by `M` for the norm of `L¹(𝕋^ι)`, is
 `p ↦ ⟨p, φ⟩` for a function `φ` with `‖φ‖_∞ ≤ M`. -/
@@ -132,17 +70,20 @@ theorem exists_symbol_of_forall_le (Λ : MvPolynomial ι ℂ →ₗ[ℂ] ℂ) {M
       ∀ p, hankelForm φ p = Λ p := by
   lift M to NNReal using hM
   obtain ⟨L, hLp, hL'⟩ := exists_extension_lp_one Λ M h
-  obtain ⟨φ, hin⟩ := exists_inner_eq_apply_inclLp L M hL'
-  refine ⟨φ, ?_, fun p ↦ ?_⟩
-  swap
-  · rw [hankelForm_eq_inner, hin, ← hLp]
-    congr 1
-    refine Lp.ext ?_
-    exact (coeFn_inclLp _).trans ((coeFn_polyLp p).trans (coeFn_polyLp p).symm)
-  have key := ae_norm_le_of_forall_inner (φ := φ) (M := M) fun f ↦ by
-    rw [hin]; exact hL' _
-  have := eLpNorm_le_of_ae_bound (p := ∞) (Lp.aestronglyMeasurable φ) key
-  simpa using this
+  -- On `L² ⊆ L¹` the functional is the inner product with a function `φ` of `L²`.
+  let j : Lp ℂ 2 (torusMeasure ι) →L[ℂ] Lp ℂ 1 (torusMeasure ι) :=
+    Lp.ofExponentLEL ℂ ℂ one_le_two
+  let φ := (InnerProductSpace.toDual ℂ (Lp ℂ 2 (torusMeasure ι))).symm (L.comp j)
+  have hin : ∀ f, inner ℂ φ f = L (j f) := fun f ↦ InnerProductSpace.toDual_symm_apply
+  refine ⟨φ, eLpNorm_top_le_of_forall_inner fun f ↦ ?_, fun p ↦ ?_⟩
+  · have h1 : eLpNorm (j f) 1 (torusMeasure ι) = eLpNorm f 1 (torusMeasure ι) := by
+      rw [Lp.coeFn_ofExponentLEL]
+    rw [hin, ← h1, ← Lp.eNorm_def, ← ofReal_norm, ← ofReal_norm (j f),
+      ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul M.coe_nonneg]
+    exact ENNReal.ofReal_le_ofReal (L.le_of_opNorm_le hL' _)
+  · have h1 : j (polyLp 2 p) = polyLp 1 p := polyLp_eq_of_ae_eq (by
+      rw [Lp.coeFn_ofExponentLEL]; exact coeFn_polyLp p)
+    rw [hankelForm_eq_inner, hin, h1, hLp]
 
 /-- `|H_ψ(p)| ≤ ‖φ‖_∞ ‖p‖₁` for the minimal norm of the symbols `φ` of `ψ`. -/
 theorem eNorm_hankelForm_le_symbolNorm (ψ : Lp ℂ 2 (torusMeasure ι)) (p : MvPolynomial ι ℂ) :
@@ -227,9 +168,7 @@ theorem one_le_nehariConst : 1 ≤ nehariConst ι := by
   rw [eLpNorm_polyFun_one 1 one_ne_zero, mul_one, hankelForm_polyLp] at h4
   have h5 : (1 : ℝ≥0∞) ≤ symbolNorm ψ := by
     refine le_trans (le_of_eq ?_) h4
-    classical
-    have : (1 : MvPolynomial ι ℂ).support = {0} := MvPolynomial.support_one
-    simp [this]
+    simp [MvPolynomial.support_one]
   calc 1 ≤ _ := h5
     _ ≤ _ := symbolNorm_le_nehariConst_mul hψ (h3.trans_lt ENNReal.one_lt_top).ne
     _ ≤ nehariConst ι * 1 := by gcongr

@@ -57,6 +57,14 @@ def files_at_ref():
 # Coordinator-approved removals/changes of non-main helper statements found false during
 # implementation (each recorded in NOTEBOOK.md, implementation log).
 APPROVED: dict[str, str] = {
+    # quality pass: unused instance argument, and private helpers replaced by Mathlib or Tau Ceti
+    "polyLp": "unused instance argument Fact (1 <= q) removed (environment linter)",
+    "inclLp": "replaced by TauCeti's MeasureTheory.Lp.ofExponentLEL",
+    "coeFn_inclLp": "replaced by TauCeti's MeasureTheory.Lp.coeFn_ofExponentLEL",
+    "norm_inclLp_le": "replaced by TauCeti's MeasureTheory.Lp.ofExponentLEL",
+    "exists_extension_lp_one": "private helper: now gives a continuous linear functional",
+    "exists_inner_eq_apply_inclLp": "private helper removed with inclLp",
+    "ae_norm_le_of_forall_inner": "private helper replaced by eLpNorm_top_le_of_forall_inner",
 }
 
 # Statements of the whole target tree, to recognise a declaration moved to another file (for
