@@ -14,11 +14,6 @@ The products `∏ |1 + z_i|^{2N}`, normalized, are nonnegative trigonometric pol
 `1`. The averages of the translations of a function with these weights multiply its Fourier
 coefficients by numbers that tend to `1`. With them a symbol `ψ` is approximated by polynomials
 without increasing the norm of the Hankel form.
-
-## Implementation notes
-
-The Fourier coefficients of the kernel are computed by induction on the set of variables, for all
-frequencies at the same time; no product of integrals is needed.
 -/
 
 @[expose] public noncomputable section
@@ -60,15 +55,19 @@ theorem exists_fejerKernel_le (s : Finset ι) (N : ℕ) : ∃ C, ∀ t, fejerKer
   refine (norm_add_le _ _).trans ?_
   norm_num
 
-/-- The kernel times a character is integrable. -/
-private theorem integrable_fejerKernel_mul_torusChar (s : Finset ι) (N : ℕ) (n : ι →₀ ℤ) :
-    Integrable (fun t ↦ (fejerKernel s N t : ℂ) * torusChar n t) (torusMeasure ι) := by
+/-- The kernel is integrable. -/
+theorem integrable_fejerKernel (s : Finset ι) (N : ℕ) :
+    Integrable (fejerKernel s N) (torusMeasure ι) := by
   obtain ⟨C, hC⟩ := exists_fejerKernel_le s N
-  refine .of_bound ((Complex.measurable_ofReal.comp (measurable_fejerKernel s N)).mul
-    (measurable_torusChar n)).aestronglyMeasurable C (.of_forall fun t ↦ ?_)
-  rw [norm_mul, norm_torusChar, mul_one, Complex.norm_real,
-    Real.norm_of_nonneg (fejerKernel_nonneg s N t)]
-  exact hC t
+  exact .of_bound (measurable_fejerKernel s N).aestronglyMeasurable C (.of_forall fun t ↦ by
+    rw [Real.norm_of_nonneg (fejerKernel_nonneg s N t)]; exact hC t)
+
+/-- The kernel times a character is integrable. -/
+theorem integrable_fejerKernel_mul_torusChar (s : Finset ι) (N : ℕ) (n : ι →₀ ℤ) :
+    Integrable (fun t ↦ (fejerKernel s N t : ℂ) * torusChar n t) (torusMeasure ι) :=
+  (integrable_fejerKernel s N).ofReal.mul_bdd (c := 1)
+    (measurable_torusChar n).aestronglyMeasurable
+    (.of_forall fun t ↦ (norm_torusChar n t).le)
 
 /-- The binomial formula `|1 + z|^{2N} = ∑_{k ≤ 2N} binom(2N, k) z^{k - N}` on the circle. -/
 private theorem norm_one_add_toCircle_pow (N : ℕ) (x : UnitAddCircle) :
@@ -105,6 +104,29 @@ private theorem fejerKernel_insert_mul_torusChar [DecidableEq ι] {s : Finset ι
   push_cast
   ring
 
+/-- The factor for one more variable `i` is the factor of `i` alone times the factor of the other
+variables. -/
+private theorem fejerFactor_insert [DecidableEq ι] {s : Finset ι} {i : ι} (hi : i ∉ s) (N : ℕ)
+    (n : ι →₀ ℤ) : fejerFactor (insert i s) N n =
+      (if |n i| ≤ N then ((2 * N).choose ((N : ℤ) + n i).toNat : ℝ) / N.centralBinom else 0) *
+        fejerFactor s N (n.erase i) := by
+  classical
+  have h : (n.support ⊆ insert i s ∧ ∀ j, |n j| ≤ N) ↔
+      |n i| ≤ N ∧ (n.erase i).support ⊆ s ∧ ∀ j, |n.erase i j| ≤ N := by
+    rw [Finsupp.support_erase, ← Finset.subset_insert_iff, and_left_comm]
+    refine and_congr_right' ⟨fun h ↦ ⟨h i, fun j ↦ ?_⟩, fun h j ↦ ?_⟩
+    · rcases eq_or_ne j i with rfl | hj
+      · simp
+      · simpa [Finsupp.erase_ne hj] using h j
+    · rcases eq_or_ne j i with rfl | hj
+      · exact h.1
+      · simpa [Finsupp.erase_ne hj] using h.2 j
+  have h' : ∏ j ∈ s, ((2 * N).choose ((N : ℤ) + n.erase i j).toNat : ℝ) / N.centralBinom =
+      ∏ j ∈ s, ((2 * N).choose ((N : ℤ) + n j).toNat : ℝ) / N.centralBinom :=
+    Finset.prod_congr rfl fun j hj ↦ by rw [Finsupp.erase_ne (ne_of_mem_of_not_mem hj hi)]
+  simp only [fejerFactor, h, h', ite_and, Finset.prod_insert hi]
+  split_ifs <;> simp
+
 /-- The recursion of the factors when a variable `i` is added: in the sum over the shifts of the
 frequency only `k = N - n_i` contributes. -/
 private theorem sum_choose_mul_fejerFactor [DecidableEq ι] {s : Finset ι} {i : ι} (hi : i ∉ s)
@@ -112,53 +134,31 @@ private theorem sum_choose_mul_fejerFactor [DecidableEq ι] {s : Finset ι} {i :
     ∑ k ∈ Finset.range (2 * N + 1), ((2 * N).choose k / N.centralBinom : ℂ) *
         (fejerFactor s N (n + Finsupp.single i ((k : ℤ) - N)) : ℂ) =
       fejerFactor (insert i s) N n := by
-  classical
-  have hz (m : ι →₀ ℤ) (hm : m i ≠ 0) : fejerFactor s N m = 0 :=
-    ite_eq_right fun h ↦ hi (h.1 (Finsupp.mem_support_iff.2 hm))
-  by_cases hni : |n i| ≤ N
+  have hz (k : ℕ) (hk : n i + ((k : ℤ) - N) ≠ 0) :
+      fejerFactor s N (n + Finsupp.single i ((k : ℤ) - N)) = 0 :=
+    ite_eq_right fun h ↦ hi (h.1 (Finsupp.mem_support_iff.2 (by simpa using hk)))
+  rw [fejerFactor_insert hi]
+  split_ifs with hni
   swap
-  · have h5 : fejerFactor (insert i s) N n = 0 := ite_eq_right fun h ↦ hni (h.2 i)
-    rw [h5, Complex.ofReal_zero]
+  · rw [zero_mul, Complex.ofReal_zero]
     refine Finset.sum_eq_zero fun k hk ↦ ?_
-    rw [hz _ ?_]
-    · simp
-    · have := Finset.mem_range.1 hk
-      rw [abs_le, not_and_or] at hni
-      simp
-      omega
+    have := Finset.mem_range.1 hk
+    rw [abs_le, not_and_or] at hni
+    rw [hz k (by omega), Complex.ofReal_zero, mul_zero]
   have h0 := abs_le.1 hni
   have hk : (((N : ℤ) - n i).toNat : ℤ) = N - n i := Int.toNat_of_nonneg (by omega)
   rw [Finset.sum_eq_single_of_mem ((N : ℤ) - n i).toNat (Finset.mem_range.2 (by omega))
-    fun k _ hk' ↦ by
-      rw [hz _ (by simp; omega)]
-      simp]
-  have h2 : n + Finsupp.single i ((N : ℤ) - n i - N) = n.erase i := by
+    fun k _ hk' ↦ by rw [hz k (by omega), Complex.ofReal_zero, mul_zero]]
+  have h1 : n + Finsupp.single i ((N : ℤ) - n i - N) = n.erase i := by
     ext j
     rcases eq_or_ne j i with rfl | hj
     · simp
     · simp [Finsupp.erase_ne hj, Finsupp.single_eq_of_ne hj]
-  have h3 : ((n.erase i).support ⊆ s ∧ ∀ j, |n.erase i j| ≤ N) ↔
-      (n.support ⊆ insert i s ∧ ∀ j, |n j| ≤ N) := by
-    refine and_congr (by rw [Finsupp.support_erase, Finset.subset_insert_iff]) ⟨fun h j ↦ ?_,
-      fun h j ↦ ?_⟩
-    · rcases eq_or_ne j i with rfl | hj
-      · exact hni
-      · simpa [Finsupp.erase_ne hj] using h j
-    · rcases eq_or_ne j i with rfl | hj
-      · simp
-      · simpa [Finsupp.erase_ne hj] using h j
-  rw [hk, h2, fejerFactor, fejerFactor]
-  simp only [h3]
-  split_ifs with h
-  swap
-  · simp
-  have h4 : (2 * N).choose ((N : ℤ) - n i).toNat = (2 * N).choose ((N : ℤ) + n i).toNat :=
+  have h2 : (2 * N).choose ((N : ℤ) - n i).toNat = (2 * N).choose ((N : ℤ) + n i).toNat :=
     Nat.choose_symm_of_eq_add (by omega)
-  rw [Finset.prod_insert hi, h4]
+  rw [hk, h1, h2]
   push_cast
-  congr 1
-  refine Finset.prod_congr rfl fun j hj ↦ ?_
-  rw [Finsupp.erase_ne (ne_of_mem_of_not_mem hj hi)]
+  rfl
 
 /-- The Fourier coefficients of the kernel are the factors `fejerFactor`. -/
 theorem integral_fejerKernel_mul_torusChar (s : Finset ι) (N : ℕ) (n : ι →₀ ℤ) :
@@ -194,7 +194,6 @@ theorem integral_fejerKernel (s : Finset ι) (N : ℕ) :
 /-- Only finitely many frequencies have a nonzero factor. -/
 theorem finite_fejerFactor_ne_zero (s : Finset ι) (N : ℕ) :
     {n : ι →₀ ℤ | fejerFactor s N n ≠ 0}.Finite := by
-  classical
   refine (Set.finite_coe_iff.1 (Finset.finite_toSet
     (s.finsupp fun _ ↦ Finset.Icc (-(N : ℤ)) N))).subset fun n hn ↦ ?_
   have h : n.support ⊆ s ∧ ∀ i, |n i| ≤ N := by
@@ -244,7 +243,6 @@ private theorem tendsto_choose_add_div_centralBinom (k : ℕ) :
 /-- The factor of a frequency in the variables `s` tends to `1` as `N → ∞`. -/
 theorem tendsto_fejerFactor {s : Finset ι} {n : ι →₀ ℤ} (h : n.support ⊆ s) :
     Filter.Tendsto (fun N ↦ fejerFactor s N n) Filter.atTop (nhds 1) := by
-  classical
   have h1 : Filter.Tendsto
       (fun N : ℕ ↦ ∏ i ∈ s, ((2 * N).choose (N + (n i).natAbs) : ℝ) / N.centralBinom)
       Filter.atTop (nhds 1) := by
@@ -300,7 +298,7 @@ private theorem hankelForm_sum_smul_monomial (ψ : Lp ℂ 2 (torusMeasure ι))
   simp only [hankelForm_eq_inner, map_sum, inner_sum, map_smul, inner_smul_right]
 
 /-- A polynomial is the linear combination of its monomials. -/
-private theorem sum_coeff_smul_monomial (p : MvPolynomial ι ℂ) :
+theorem sum_coeff_smul_monomial (p : MvPolynomial ι ℂ) :
     ∑ α ∈ p.support, p.coeff α • MvPolynomial.monomial α (1 : ℂ) = p := by
   conv_rhs => rw [p.as_sum]
   simp [MvPolynomial.smul_monomial]
@@ -373,11 +371,8 @@ private theorem eLpNorm_translatePoly (t : Torus ι) (p : MvPolynomial ι ℂ) (
 /-- The integral of the kernel as a lower Lebesgue integral. -/
 private theorem lintegral_ofReal_fejerKernel (s : Finset ι) (N : ℕ) :
     ∫⁻ t, ENNReal.ofReal (fejerKernel s N t) ∂torusMeasure ι = 1 := by
-  obtain ⟨C, hC⟩ := exists_fejerKernel_le s N
-  rw [← ofReal_integral_eq_lintegral_ofReal _ (.of_forall (fejerKernel_nonneg s N)),
-    integral_fejerKernel, ENNReal.ofReal_one]
-  exact .of_bound (measurable_fejerKernel s N).aestronglyMeasurable C (.of_forall fun t ↦ by
-    rw [Real.norm_of_nonneg (fejerKernel_nonneg s N t)]; exact hC t)
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_fejerKernel s N)
+    (.of_forall (fejerKernel_nonneg s N)), integral_fejerKernel, ENNReal.ofReal_one]
 
 /-- The average of the forms of the translations of `ψ`. -/
 theorem hankelNorm_fejerPoly_le (s : Finset ι) (N : ℕ) (ψ : Lp ℂ 2 (torusMeasure ι)) :

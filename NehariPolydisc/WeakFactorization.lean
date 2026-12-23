@@ -14,11 +14,6 @@ public import NehariPolydisc.Symbol
 "Nehari's theorem can be rephrased as saying that functions in `H¹` admit weak factorizations":
 the two constants are equal, for every number of variables, and the qualitative statements are
 equivalent.
-
-## Implementation notes
-
-Banach–Steinhaus is applied to a closed set of bilinear forms that is stable under sums and
-multiples, because Lean finds no norm on a submodule of `Lp →L[ℂ] Lp →L[ℂ] ℂ`.
 -/
 
 @[expose] public noncomputable section
@@ -34,7 +29,6 @@ variable {ι : Type*}
 theorem weakNorm_polyFun_mul_le (f g : MvPolynomial ι ℂ) :
     weakNorm (polyFun (f * g)) ≤
       eLpNorm (polyFun f) 2 (torusMeasure ι) * eLpNorm (polyFun g) 2 (torusMeasure ι) := by
-  classical
   refine (iInf₂_le (fun j ↦ if j = 0 then polyLp 2 f else 0) fun _ ↦ polyLp 2 g).trans ?_
   refine (iInf₂_le (fun j ↦ ?_) fun _ ↦ polyLp_mem_hardySpace g).trans ((iInf_le _ ?_).trans ?_)
   · dsimp only
@@ -100,19 +94,18 @@ theorem weakNorm_le_tsum {F : ℕ → Torus ι → ℂ} {f : Torus ι → ℂ}
       _ ≤ _ := by gcongr
   have hfin : ∑' i : ℕ × ℕ, ‖g i.1 i.2‖ₑ * ‖h i.1 i.2‖ₑ ≠ ∞ :=
     (hle.trans_lt (ENNReal.add_lt_top.2 ⟨hS.lt_top, ENNReal.coe_lt_top⟩)).ne
-  have hae : ∀ᵐ θ ∂torusMeasure ι, ∑' i : ℕ × ℕ, ‖g i.1 i.2 θ * h i.1 i.2 θ‖ₑ < ∞ := by
-    have hm (i : ℕ × ℕ) : AEMeasurable (fun θ ↦ ‖g i.1 i.2 θ * h i.1 i.2 θ‖ₑ) (torusMeasure ι) :=
-      ((Lp.aestronglyMeasurable _).mul (Lp.aestronglyMeasurable _)).eNorm
-    refine ae_lt_top' (.tsum hm) ?_
-    rw [lintegral_tsum hm]
-    exact ((tsum_le_tsum fun i ↦ lintegral_eNorm_mul_le _ _).trans_lt hfin.lt_top).ne
+  have hae : ∀ᵐ θ ∂torusMeasure ι, Summable fun i : ℕ × ℕ ↦ ‖g i.1 i.2 θ * h i.1 i.2 θ‖ := by
+    refine summable_norm_of_tsum_eLpNorm_ne_top le_rfl
+      (ne_top_of_le_ne_top hfin (tsum_le_tsum fun i ↦ ?_))
+    rw [eLpNorm_one_eq_lintegral_eNorm (f := fun θ ↦ g i.1 i.2 θ * h i.1 i.2 θ)
+      ((Lp.aestronglyMeasurable _).mul (Lp.aestronglyMeasurable _))]
+    exact lintegral_eNorm_mul_le _ _
   refine (iInf₂_le (fun n ↦ g (e n).1 (e n).2) (fun n ↦ h (e n).1 (e n).2)).trans ?_
   refine (iInf₂_le (fun n ↦ hg _ _) (fun n ↦ hh _ _)).trans ?_
   refine (iInf_le _ ?_).trans
     ((e.tsum_eq fun i : ℕ × ℕ ↦ ‖g i.1 i.2‖ₑ * ‖h i.1 i.2‖ₑ).trans_le hle)
   filter_upwards [hf, hae, ae_all_iff.2 hgh] with θ h1 h2 h3
-  have h4 : Summable fun i : ℕ × ℕ ↦ g i.1 i.2 θ * h i.1 i.2 θ :=
-    .of_norm (tsum_eNorm_ne_top_iff_summable_norm.1 h2.ne)
+  have h4 : Summable fun i : ℕ × ℕ ↦ g i.1 i.2 θ * h i.1 i.2 θ := .of_norm h2
   have h5 := h4.hasSum.prod_fiberwise fun k ↦ h3 k
   rw [← h5.unique h1]
   exact (e.hasSum_iff (f := fun i : ℕ × ℕ ↦ g i.1 i.2 θ * h i.1 i.2 θ)).2 h4.hasSum
@@ -269,81 +262,33 @@ theorem weakNorm_le_weakFactConst_mul {f : Lp ℂ 1 (torusMeasure ι)} (hf : f �
   rw [← ENNReal.div_le_iff hne (by finiteness)]
   exact le_sInf fun A hA ↦ (ENNReal.div_le_iff hne (by finiteness)).2 (hA f hf)
 
-/-- A series in `L¹` whose norms are summable converges almost everywhere to its sum. -/
-private theorem ae_hasSum_of_hasSum_Lp_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {F : ℕ → Lp ℂ 1 μ} {f : Lp ℂ 1 μ} (hF : HasSum F f) (hsum : ∑' k, ‖F k‖ₑ ≠ ∞) :
-    ∀ᵐ x ∂μ, HasSum (fun k ↦ F k x) (f x) := by
-  have h1 : ∀ᵐ x ∂μ, ∑' k, ‖F k x‖ₑ < ∞ := by
-    have hm (k : ℕ) : AEMeasurable (fun x ↦ ‖F k x‖ₑ) μ := (Lp.aestronglyMeasurable _).eNorm
-    refine ae_lt_top' (.tsum hm) ?_
-    rw [lintegral_tsum hm]
-    simp_rw [← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _), ← Lp.eNorm_def]
-    exact hsum
-  obtain ⟨ns, hns, h2⟩ :=
-    (tendstoInMeasure_of_tendsto_Lp hF.tendsto_sum_nat).exists_seq_tendsto_ae
-  have h3 : ∀ᵐ x ∂μ, ∀ n, (∑ k ∈ Finset.range n, F k : Lp ℂ 1 μ) x =
-      ∑ k ∈ Finset.range n, F k x :=
-    ae_all_iff.2 fun n ↦ Lp.coeFn_fun_finsetSum _ _
-  filter_upwards [h1, h2, h3] with x h1 h2 h3
-  have h4 : Summable fun k ↦ F k x := .of_norm (tsum_eNorm_ne_top_iff_summable_norm.1 h1.ne)
-  simp_rw [h3] at h2
-  rw [← tendsto_nhds_unique (h4.hasSum.tendsto_sum_nat.comp hns.tendsto_atTop) h2]
-  exact h4.hasSum
-
 /-- A function of `H¹` is the sum of a series of polynomials, convergent in `L¹`, with sum of the
 norms at most `‖f‖₁ + ε`. -/
 private theorem exists_hasSum_polyLp {f : Lp ℂ 1 (torusMeasure ι)} (hf : f ∈ hardySpace ι 1)
     {ε : ℝ} (hε : 0 < ε) : ∃ r : ℕ → MvPolynomial ι ℂ, HasSum (fun k ↦ polyLp 1 (r k)) f ∧
       ∑' k, ‖polyLp 1 (r k)‖ₑ ≤ ENNReal.ofReal (‖f‖ + ε) := by
-  choose p hp using fun k : ℕ ↦ exists_norm_sub_polyLp_lt hf
-    (show 0 < ε / 4 * (1 / 2) ^ k by positivity)
-  let r : ℕ → MvPolynomial ι ℂ := fun k ↦ Nat.casesOn k (p 0) fun k ↦ p (k + 1) - p k
-  have hr (n : ℕ) : ∑ k ∈ Finset.range (n + 1), r k = p n := by
-    induction n with
-    | zero => simp [r]
-    | succ n ih => rw [Finset.sum_range_succ, ih]; simp [r]
-  let b : ℕ → ℝ := fun k ↦ Nat.casesOn k (‖f‖ + ε / 4) fun k ↦ ε / 4 * (3 / 2) * (1 / 2) ^ k
+  rw [hardySpace_eq] at hf
+  obtain ⟨v, hv, hvr, hv0, hvn⟩ := controlled_sum_of_mem_closure
+    (s := (LinearMap.range (polyLp (ι := ι) 1)).toAddSubgroup) hf
+    (b := fun k ↦ ε / 2 * (1 / 2) ^ k) fun k ↦ by positivity
+  choose r hr using hvr
+  obtain rfl : (fun k ↦ polyLp 1 (r k)) = v := funext hr
+  let b : ℕ → ℝ := fun k ↦ (if k = 0 then ‖f‖ else 0) + ε / 2 * (1 / 2) ^ k
   have hb (k : ℕ) : ‖polyLp 1 (r k)‖ ≤ b k := by
-    cases k with
-    | zero =>
-      have h1 := hp 0
-      have h2 := norm_le_insert f (polyLp 1 (p 0))
-      simp only [r, b]
-      rw [pow_zero, mul_one] at h1
-      exact h2.trans (add_le_add_right h1.le _)
-    | succ k =>
-      have h1 := hp k
-      have h2 := hp (k + 1)
-      have h3 : polyLp 1 (r (k + 1)) = (f - polyLp 1 (p k)) - (f - polyLp 1 (p (k + 1))) := by
-        simp only [r, map_sub]
-        abel
-      rw [h3]
-      refine (norm_sub_le _ _).trans ?_
-      simp only [b]
-      rw [pow_succ] at h2
-      linarith
+    rcases k.eq_zero_or_pos with rfl | hk
+    · rw [norm_neg_add, pow_zero] at hv0
+      simp only [b, ite_true, pow_zero]
+      exact (norm_le_insert' _ f).trans (by gcongr)
+    · simpa [b, hk.ne'] using (hvn k hk).le
   have hbs : HasSum b (‖f‖ + ε) := by
-    rw [← hasSum_nat_add_iff' 1]
-    have h1 := (hasSum_geometric_two).mul_left (ε / 4 * (3 / 2))
-    convert h1 using 1
-    simp [b]
-    ring
-  have hbn (k : ℕ) : 0 ≤ b k := (norm_nonneg _).trans (hb k)
-  have hsum : Summable fun k ↦ ‖polyLp (ι := ι) 1 (r k)‖ :=
-    .of_nonneg_of_le (fun _ ↦ norm_nonneg _) hb hbs.summable
-  refine ⟨r, (hsum.of_norm.hasSum_iff_tendsto_nat).2
-    ((Filter.tendsto_add_atTop_iff_nat 1).1 ?_), ?_⟩
-  · have h1 (n : ℕ) : ∑ k ∈ Finset.range (n + 1), polyLp (ι := ι) 1 (r k) = polyLp 1 (p n) := by
-      rw [← map_sum, hr]
-    simp_rw [h1]
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    simp_rw [norm_sub_rev _ f]
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ (hp n).le) ?_
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num)).const_mul (ε / 4)
-  · simp_rw [← ofReal_norm]
-    rw [← hbs.tsum_eq, ENNReal.ofReal_tsum_of_nonneg hbn hbs.summable]
-    exact tsum_le_tsum fun k ↦ ENNReal.ofReal_le_ofReal (hb k)
+    have h := (hasSum_ite_eq 0 ‖f‖).add (hasSum_geometric_two.mul_left (ε / 2))
+    rwa [div_mul_cancel₀ ε two_ne_zero] at h
+  have hsum : Summable fun k ↦ polyLp (ι := ι) 1 (r k) := .of_norm_bounded hbs.summable hb
+  refine ⟨r, (hsum.hasSum_iff_tendsto_nat).2 ((Filter.tendsto_add_atTop_iff_nat 1).1 hv), ?_⟩
+  simp_rw [← ofReal_norm]
+  rw [← hbs.tsum_eq,
+    ENNReal.ofReal_tsum_of_nonneg (fun k ↦ (norm_nonneg _).trans (hb k)) hbs.summable]
+  exact tsum_le_tsum fun k ↦ ENNReal.ofReal_le_ofReal (hb k)
 
 /-- A bound for the weak norm of the polynomials holds in `H¹`. -/
 theorem weakFactConst_le_of_forall_polyFun {A : ℝ≥0∞}
@@ -356,8 +301,9 @@ theorem weakFactConst_le_of_forall_polyFun {A : ℝ≥0∞}
   have key (ε : ℝ) (hε : 0 < ε) : weakNorm f ≤ A * ENNReal.ofReal (‖f‖ + ε) := by
     obtain ⟨r, hr, hS⟩ := exists_hasSum_polyLp hf hε
     have hae : ∀ᵐ θ ∂torusMeasure ι, HasSum (fun k ↦ polyFun (r k) θ) (f θ) := by
-      filter_upwards [ae_hasSum_of_hasSum_Lp_one hr (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hS),
+      filter_upwards [Lp.hasSum_coeFn_tsum (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hS),
         ae_all_iff.2 fun k ↦ coeFn_polyLp (q := 1) (r k)] with θ h1 h2
+      rw [hr.tsum_eq] at h1
       simpa only [h2] using h1
     calc weakNorm f ≤ ∑' k, weakNorm (polyFun (r k)) := weakNorm_le_tsum hae
       _ ≤ ∑' k, A * ‖polyLp 1 (r k)‖ₑ := tsum_le_tsum fun k ↦ by
@@ -382,18 +328,12 @@ theorem weakFactConst_eq_nehariConst : weakFactConst ι = nehariConst ι := by
   calc _ ≤ hankelNorm ψ * (weakFactConst ι * eLpNorm (polyFun p) 1 (torusMeasure ι)) := by gcongr
     _ = _ := by ring
 
-/-- **Uniform boundedness on a closed set stable under sums and multiples.** A family of
-continuous linear functionals that is bounded at each point of such a set is uniformly bounded
-there. -/
+/-- **Uniform boundedness on a closed subspace.** A family of continuous linear functionals that is
+bounded at each point of a closed subspace is uniformly bounded there. -/
 private theorem exists_forall_norm_apply_le_mul {F S : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℂ F] [CompleteSpace F] (X : Set F) (h0 : (0 : F) ∈ X)
-    (hadd : ∀ x ∈ X, ∀ y ∈ X, x + y ∈ X) (hsmul : ∀ (c : ℂ), ∀ x ∈ X, c • x ∈ X)
-    (hX : IsClosed X) (T : S → F →ₗ[ℂ] ℂ) (hT : ∀ s, Continuous (T s))
-    (h : ∀ x ∈ X, ∃ C, ∀ s, ‖T s x‖ ≤ C) :
-    ∃ K, 0 ≤ K ∧ ∀ s, ∀ x ∈ X, ‖T s x‖ ≤ K * ‖x‖ := by
-  let Y : Submodule ℂ F :=
-    ⟨⟨⟨X, fun {a b} ha hb ↦ hadd a ha b hb⟩, h0⟩, fun c x hx ↦ hsmul c x hx⟩
-  have hY : IsClosed (Y : Set F) := hX
+    [NormedSpace ℂ F] [CompleteSpace F] (Y : Submodule ℂ F) (hY : IsClosed (Y : Set F))
+    (T : S → F →ₗ[ℂ] ℂ) (hT : ∀ s, Continuous (T s)) (h : ∀ x ∈ Y, ∃ C, ∀ s, ‖T s x‖ ≤ C) :
+    ∃ K, 0 ≤ K ∧ ∀ s, ∀ x ∈ Y, ‖T s x‖ ≤ K * ‖x‖ := by
   have : CompleteSpace Y := hY.completeSpace_coe
   obtain ⟨K, hK⟩ := banach_steinhaus
     (g := fun s ↦ (⟨T s, hT s⟩ : F →L[ℂ] ℂ).comp Y.subtypeL) fun x ↦ h x x.property
@@ -408,18 +348,20 @@ private theorem exists_forall_norm_bilin_le_mul {H S I : Type*} [NormedAddCommGr
     ∃ K, 0 ≤ K ∧ ∀ s, ∀ B : H →L[ℂ] H →L[ℂ] ℂ, (∀ i, B (x i) (y i) = B (x' i) (y' i)) →
       ‖B (u s) (v s)‖ ≤ K * ‖B‖ := by
   have hcont (x y : H) : Continuous fun B : H →L[ℂ] H →L[ℂ] ℂ ↦ B x y := by fun_prop
-  have hXc : IsClosed {B : H →L[ℂ] H →L[ℂ] ℂ | ∀ i, B (x i) (y i) = B (x' i) (y' i)} := by
+  let Y : Submodule ℂ (H →L[ℂ] H →L[ℂ] ℂ) :=
+    { carrier := {B | ∀ i, B (x i) (y i) = B (x' i) (y' i)}
+      zero_mem' := fun i ↦ rfl
+      add_mem' := fun hA hB i ↦ by simpa using congrArg₂ (· + ·) (hA i) (hB i)
+      smul_mem' := fun c B hB i ↦ by simpa using congrArg (c * ·) (hB i) }
+  have hY : IsClosed (Y : Set (H →L[ℂ] H →L[ℂ] ℂ)) := by
+    change IsClosed {B : H →L[ℂ] H →L[ℂ] ℂ | ∀ i, B (x i) (y i) = B (x' i) (y' i)}
     rw [Set.ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_eq (hcont _ _) (hcont _ _)
   let T (s : S) : (H →L[ℂ] H →L[ℂ] ℂ) →ₗ[ℂ] ℂ :=
     { toFun := fun B ↦ B (u s) (v s)
       map_add' := fun A B ↦ rfl
       map_smul' := fun c B ↦ rfl }
-  exact exists_forall_norm_apply_le_mul
-    {B : H →L[ℂ] H →L[ℂ] ℂ | ∀ i, B (x i) (y i) = B (x' i) (y' i)}
-    (fun i ↦ rfl)
-    (fun A hA B hB i ↦ by simpa using congrArg₂ (· + ·) (hA i) (hB i))
-    (fun c B hB i ↦ by simpa using congrArg (c * ·) (hB i)) hXc T (fun s ↦ hcont _ _) h
+  exact exists_forall_norm_apply_le_mul Y hY T (fun s ↦ hcont _ _) fun B hB ↦ h B hB
 
 /-- A bounded bilinear form on `L² × L²` of Hankel type gives, on the polynomials `p` with
 `‖p‖₁ ≤ 1`, uniformly bounded values `B(p, 1)`, if every bounded Hankel form has a bounded
@@ -507,32 +449,13 @@ theorem nehariConst_ne_top_of_forall
 private theorem exists_clm_integral_mul_conj (r : MvPolynomial ι ℂ) :
     ∃ T : hardySpace ι 1 →L[ℂ] ℂ, ∀ f : hardySpace ι 1,
       T f = ∫ θ, (f : Lp ℂ 1 (torusMeasure ι)) θ * conj (polyFun r θ) ∂torusMeasure ι := by
-  obtain ⟨C, hC⟩ := exists_norm_polyFun_le r
-  have hint (f : Lp ℂ 1 (torusMeasure ι)) :
-      Integrable (fun θ ↦ f θ * conj (polyFun r θ)) (torusMeasure ι) :=
-    (L1.integrable_coeFn f).mul_bdd (c := C)
-      (Complex.continuous_conj.measurable.comp (measurable_polyFun r)).aestronglyMeasurable
-      (.of_forall fun θ ↦ by simpa using hC θ)
-  refine ⟨LinearMap.mkContinuous
-    { toFun := fun f ↦ ∫ θ, (f : Lp ℂ 1 (torusMeasure ι)) θ * conj (polyFun r θ) ∂torusMeasure ι
-      map_add' := fun f g ↦ by
-        rw [← integral_add (hint _) (hint _)]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_add (f : Lp ℂ 1 (torusMeasure ι)) g] with θ hθ
-        simp only [Submodule.coe_add, hθ, Pi.add_apply]
-        ring
-      map_smul' := fun c f ↦ by
-        rw [RingHom.id_apply, smul_eq_mul, ← integral_const_mul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul c (f : Lp ℂ 1 (torusMeasure ι))] with θ hθ
-        simp only [Submodule.coe_smul, hθ, Pi.smul_apply, smul_eq_mul]
-        ring } C fun f ↦ ?_, fun f ↦ rfl⟩
-  refine (norm_integral_le_integral_norm _).trans ?_
-  rw [← Submodule.norm_coe, L1.norm_eq_integral_norm, ← integral_const_mul]
-  refine integral_mono (hint _).norm ((L1.integrable_coeFn _).norm.const_mul _) fun θ ↦ ?_
-  rw [norm_mul, mul_comm]
-  gcongr
-  simpa using hC θ
+  have hr : MemLp (fun θ ↦ conj (polyFun r θ)) ∞ (torusMeasure ι) := (memLp_polyFun r ∞).star
+  refine ⟨((ContinuousLinearMap.mul ℂ ℂ).lpPairing (torusMeasure ι) ∞ 1 hr.toLp).comp
+    (hardySpace ι 1).subtypeL, fun f ↦ ?_⟩
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [hr.coeFn_toLp] with θ hθ
+  rw [hθ, ContinuousLinearMap.mul_apply', mul_comm, Submodule.subtypeL_apply]
 
 /-- If every function of `H¹` has a weak factorization, every bounded form has a bounded symbol. -/
 theorem symbolNorm_ne_top_of_forall_weakNorm_ne_top

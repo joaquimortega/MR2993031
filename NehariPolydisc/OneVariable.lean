@@ -12,12 +12,6 @@ public import NehariPolydisc.WeakFactorization
 
 `C₁ = 1`. A polynomial `f` in one variable without zeros on the circle is a product `g h` with
 `|g|² = |h|² = |f|` on the circle, where `g` and `h` are uniform limits of polynomials (F. Riesz).
-
-## Implementation notes
-
-The factorization is proved for the factors `X - a`, `|a| ≠ 1`, and for constants, and is stable
-under products. The zeros on the circle are removed by the dilations `f(r z)`, `r → 1`. A polynomial
-in the variables `Fin 1` is seen as a `Polynomial ℂ` through `Polynomial.aeval (X 0)`.
 -/
 
 @[expose] public noncomputable section
@@ -42,37 +36,37 @@ private theorem exists_bound_of_isPolyLimit {g : UnitAddCircle → ℂ}
   have h2 := norm_le_insert' (g x) (p.eval (AddCircle.toCircle x : ℂ))
   linarith [hp x]
 
+/-- If `a`, `b` are approximated within `ε` by `c`, `d`, then `a * b` is approximated by `c * d`. -/
+private theorem norm_mul_sub_mul_le {a b c d : ℂ} {A B ε : ℝ} (ha : ‖a‖ ≤ A) (hb : ‖b‖ ≤ B)
+    (hac : ‖a - c‖ ≤ ε) (hbd : ‖b - d‖ ≤ ε) : ‖a * b - c * d‖ ≤ (A + B + ε) * ε := by
+  have hA : 0 ≤ A := (norm_nonneg _).trans ha
+  have hε : 0 ≤ ε := (norm_nonneg _).trans hac
+  have hd : ‖d‖ ≤ B + ε := (norm_le_insert b d).trans (add_le_add hb hbd)
+  rw [show a * b - c * d = a * (b - d) + (a - c) * d by ring]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_mul, norm_mul]
+  calc ‖a‖ * ‖b - d‖ + ‖a - c‖ * ‖d‖ ≤ A * ε + ε * (B + ε) := by gcongr
+    _ = (A + B + ε) * ε := by ring
+
 /-- The product of two uniform limits of polynomials is a uniform limit of polynomials. -/
 theorem IsPolyLimit.mul {g h : UnitAddCircle → ℂ} (hg : IsPolyLimit g) (hh : IsPolyLimit h) :
     IsPolyLimit (g * h) := by
   intro ε hε
   obtain ⟨C, hC⟩ := exists_bound_of_isPolyLimit hg
+  obtain ⟨D, hD⟩ := exists_bound_of_isPolyLimit hh
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  obtain ⟨q, hq⟩ := hh (ε / (2 * (C + 1))) (by positivity)
-  obtain ⟨D, hD⟩ := (isCompact_sphere (0 : ℂ) 1).exists_bound_of_continuousOn
-    (f := fun z ↦ q.eval z) q.continuous.continuousOn
-  replace hD (x : UnitAddCircle) : ‖q.eval (AddCircle.toCircle x : ℂ)‖ ≤ D := hD _ (by simp)
   have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD 0)
-  obtain ⟨p, hp⟩ := hg (ε / (2 * (D + 1))) (by positivity)
+  set δ := min 1 (ε / (C + D + 1))
+  have hδ : 0 < δ := lt_min one_pos (by positivity)
+  obtain ⟨p, hp⟩ := hg δ hδ
+  obtain ⟨q, hq⟩ := hh δ hδ
   refine ⟨p * q, fun x ↦ ?_⟩
-  set z := (AddCircle.toCircle x : ℂ)
-  have h1 : (g * h) x - (p * q).eval z = g x * (h x - q.eval z) + (g x - p.eval z) * q.eval z := by
-    simp only [Pi.mul_apply, Polynomial.eval_mul]
-    ring
-  rw [h1]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_mul, norm_mul]
-  calc ‖g x‖ * ‖h x - q.eval z‖ + ‖g x - p.eval z‖ * ‖q.eval z‖
-      ≤ C * (ε / (2 * (C + 1))) + ε / (2 * (D + 1)) * D := by
+  rw [Polynomial.eval_mul]
+  refine (norm_mul_sub_mul_le (hC x) (hD x) (hp x) (hq x)).trans ?_
+  calc (C + D + δ) * δ ≤ (C + D + 1) * (ε / (C + D + 1)) := by
         gcongr
-        exacts [hC x, hq x, hp x, hD x]
-    _ ≤ ε / 2 + ε / 2 := by
-        gcongr
-        · rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
-          nlinarith
-        · rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
-          nlinarith
-    _ = ε := add_halves ε
+        exacts [min_le_left _ _, min_le_right _ _]
+    _ = ε := mul_div_cancel₀ _ (by positivity)
 
 /-- A function holomorphic near the closed disc is a uniform limit of polynomials. -/
 theorem isPolyLimit_of_differentiableOn {F : ℂ → ℂ} {R : ℝ} (hR : 1 < R)
@@ -127,22 +121,17 @@ private theorem HasRieszFactorization.mul {f₁ f₂ : Polynomial ℂ}
 private theorem isPolyLimit_const (c : ℂ) : IsPolyLimit fun _ ↦ c :=
   fun ε hε ↦ ⟨Polynomial.C c, fun x ↦ by simpa using hε.le⟩
 
-/-- The square of the principal square root of `w` is `w`. -/
-private theorem sq_cpow_one_half (w : ℂ) : (w ^ (1 / 2 : ℂ)) ^ 2 = w := by
-  rw [← Complex.cpow_nat_mul]
-  simp
-
 /-- A constant has a Riesz factorization. -/
 private theorem hasRieszFactorization_C (c : ℂ) : HasRieszFactorization (Polynomial.C c) := by
-  refine ⟨fun _ ↦ c ^ (1 / 2 : ℂ), fun _ ↦ c ^ (1 / 2 : ℂ), isPolyLimit_const _,
+  refine ⟨fun _ ↦ c ^ (2⁻¹ : ℂ), fun _ ↦ c ^ (2⁻¹ : ℂ), isPolyLimit_const _,
     isPolyLimit_const _, fun x ↦ ⟨?_, ?_, ?_⟩⟩
-  · rw [Polynomial.eval_C, ← pow_two, sq_cpow_one_half]
-  · rw [Polynomial.eval_C, ← norm_pow, sq_cpow_one_half]
-  · rw [Polynomial.eval_C, ← norm_pow, sq_cpow_one_half]
+  · rw [Polynomial.eval_C, ← pow_two, Complex.cpow_ofNat_inv_pow]
+  · rw [Polynomial.eval_C, ← norm_pow, Complex.cpow_ofNat_inv_pow]
+  · rw [Polynomial.eval_C, ← norm_pow, Complex.cpow_ofNat_inv_pow]
 
 /-- `(1 - b z)^{1/2}` is holomorphic for `|z| < 1/|b|`. -/
 private theorem differentiableOn_sqrt_one_sub_mul {b : ℂ} {R : ℝ} (hb : ‖b‖ * R ≤ 1) :
-    DifferentiableOn ℂ (fun z ↦ (1 - b * z) ^ (1 / 2 : ℂ)) (Metric.ball 0 R) := by
+    DifferentiableOn ℂ (fun z ↦ (1 - b * z) ^ (2⁻¹ : ℂ)) (Metric.ball 0 R) := by
   intro z hz
   have h1 : ‖b * z‖ < 1 := by
     rcases eq_or_ne b 0 with rfl | hb0
@@ -185,7 +174,7 @@ private theorem hasRieszFactorization_X_sub_C_of_lt {a : ℂ} (ha : ‖a‖ < 1)
   have hx : ‖(AddCircle.toCircle x : ℂ)‖ = 1 := Circle.norm_coe _
   have hx0 := hne (AddCircle.toCircle x : ℂ) (by simpa using hR1)
   set z := (AddCircle.toCircle x : ℂ)
-  have h1 := sq_cpow_one_half (1 - conj a * z)
+  have h1 := Complex.cpow_ofNat_inv_pow (1 - conj a * z) 2
   have h2 : ‖z - a‖ = ‖1 - conj a * z‖ := by
     have h3 : 1 - conj a * z = z * conj (z - a) := by
       rw [map_sub, mul_sub, Complex.mul_conj', hx]
@@ -193,7 +182,7 @@ private theorem hasRieszFactorization_X_sub_C_of_lt {a : ℂ} (ha : ‖a‖ < 1)
       ring
     rw [h3, norm_mul, hx, one_mul, Complex.norm_conj]
   simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, Pi.mul_apply]
-  set w := (1 - conj a * z) ^ (1 / 2 : ℂ)
+  set w := (1 - conj a * z) ^ (2⁻¹ : ℂ)
   refine ⟨?_, ?_, ?_⟩
   · rw [show w * ((z - a) / (1 - conj a * z)) * w = w ^ 2 * ((z - a) / (1 - conj a * z)) by ring,
       h1, mul_div_cancel₀ _ hx0]
@@ -207,11 +196,11 @@ private theorem hasRieszFactorization_X_sub_C_of_gt {a : ℂ} (ha : 1 < ‖a‖)
   have ha0 : a ≠ 0 := norm_pos_iff.1 (one_pos.trans ha)
   have hs := differentiableOn_sqrt_one_sub_mul (b := a⁻¹) (R := ‖a‖) (by
     rw [norm_inv, inv_mul_cancel₀ (norm_ne_zero_iff.2 ha0)])
-  have hg := isPolyLimit_of_differentiableOn ha (hs.const_mul ((-a) ^ (1 / 2 : ℂ)))
+  have hg := isPolyLimit_of_differentiableOn ha (hs.const_mul ((-a) ^ (2⁻¹ : ℂ)))
   refine ⟨_, _, hg, hg, fun x ↦ ?_⟩
   set z := (AddCircle.toCircle x : ℂ)
-  have h1 : ((-a) ^ (1 / 2 : ℂ) * (1 - a⁻¹ * z) ^ (1 / 2 : ℂ)) ^ 2 = z - a := by
-    rw [mul_pow, sq_cpow_one_half, sq_cpow_one_half]
+  have h1 : ((-a) ^ (2⁻¹ : ℂ) * (1 - a⁻¹ * z) ^ (2⁻¹ : ℂ)) ^ 2 = z - a := by
+    rw [mul_pow, Complex.cpow_ofNat_inv_pow, Complex.cpow_ofNat_inv_pow]
     field_simp
     ring
   simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
@@ -257,16 +246,8 @@ private theorem polyFun_ofUnivariate (f : Polynomial ℂ) (θ : Torus (Fin 1)) :
   | monomial n a => simp [polyFun, ofUnivariate, Polynomial.aeval_monomial]
 
 /-- Every polynomial in the variables `Fin 1` is a polynomial in one variable. -/
-private theorem exists_ofUnivariate_eq (p : MvPolynomial (Fin 1) ℂ) : ∃ f, ofUnivariate f = p := by
-  induction p using MvPolynomial.induction_on with
-  | C a => exact ⟨Polynomial.C a, by simp [ofUnivariate]⟩
-  | add p q hp hq =>
-    obtain ⟨f, rfl⟩ := hp
-    obtain ⟨g, rfl⟩ := hq
-    exact ⟨f + g, by simp [ofUnivariate]⟩
-  | mul_X p i hp =>
-    obtain ⟨f, rfl⟩ := hp
-    exact ⟨f * Polynomial.X, by simp [ofUnivariate, Subsingleton.elim i 0]⟩
+private theorem exists_ofUnivariate_eq (p : MvPolynomial (Fin 1) ℂ) : ∃ f, ofUnivariate f = p :=
+  ⟨_, (MvPolynomial.uniqueAlgEquiv ℂ (Fin 1)).symm_apply_apply p⟩
 
 section
 
@@ -293,19 +274,10 @@ private theorem norm_hankelForm_sub_le_of_forall (ψ : Lp ℂ 2 (torusMeasure ι
 /-- The square of the `L²` norm of a polynomial is the integral of `|p|²`. -/
 private theorem norm_polyLp_sq_eq_integral (p : MvPolynomial ι ℂ) :
     ‖polyLp 2 p‖ ^ 2 = ∫ θ, ‖polyFun p θ‖ ^ 2 ∂torusMeasure ι := by
-  have h2 := @inner_self_eq_norm_sq_to_K ℂ _ _ _ _ (polyLp 2 p)
-  rw [L2.inner_def] at h2
-  have h3 : ∫ θ, inner ℂ ((polyLp 2 p) θ) ((polyLp 2 p) θ) ∂torusMeasure ι =
-      ((∫ θ, ‖polyFun p θ‖ ^ 2 ∂torusMeasure ι : ℝ) : ℂ) := by
-    rw [← integral_complex_ofReal]
-    refine integral_congr_ae ?_
-    filter_upwards [coeFn_polyLp (q := 2) p] with θ hθ
-    rw [hθ, inner_self_eq_norm_sq_to_K]
-    simp
-  rw [h3] at h2
-  refine Complex.ofReal_injective ?_
-  rw [h2]
-  simp
+  rw [← inner_self_eq_norm_sq (𝕜 := ℂ), L2.inner_def, ← integral_re (L2.integrable_inner _ _)]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_polyLp (q := 2) p] with θ hθ
+  rw [hθ, inner_self_eq_norm_sq]
 
 /-- `|H_ψ(p q)| ≤ M (‖f‖₁ + δ)` if `|p|²` and `|q|²` are at most `|f| + δ` and `‖H_ψ‖ ≤ M`. -/
 private theorem norm_hankelForm_mul_le_integral {ψ : Lp ℂ 2 (torusMeasure ι)} {M : ℝ} (hM0 : 0 ≤ M)
@@ -335,10 +307,15 @@ private theorem norm_hankelForm_mul_le_integral {ψ : Lp ℂ 2 (torusMeasure ι)
 
 end
 
+/-- A function close to `u` has a square of modulus not much bigger than that of `u`. -/
+private theorem norm_sq_le_norm_sq_add {u v : ℂ} {ε : ℝ} (h : ‖u - v‖ ≤ ε) :
+    ‖v‖ ^ 2 ≤ ‖u‖ ^ 2 + (2 * ‖u‖ + ε) * ε := by
+  have h1 : ‖v‖ ≤ ‖u‖ + ε := (norm_le_insert u v).trans (by gcongr)
+  exact (pow_le_pow_left₀ (norm_nonneg v) h1 2).trans_eq (by ring)
+
 /-- `|H_ψ(f)| ≤ M ‖f‖₁` for a polynomial `f` without zeros on the circle. -/
-private theorem norm_hankelForm_ofUnivariate_le {ψ : Lp ℂ 2 (torusMeasure (Fin 1))}
-    {M : ℝ} (hM0 : 0 ≤ M)
-    (hM : hankelNorm ψ ≤ ENNReal.ofReal M) {f : Polynomial ℂ}
+private theorem norm_hankelForm_le_of_eval_ne_zero {ψ : Lp ℂ 2 (torusMeasure (Fin 1))}
+    {M : ℝ} (hM0 : 0 ≤ M) (hM : hankelNorm ψ ≤ ENNReal.ofReal M) {f : Polynomial ℂ}
     (hf : ∀ z : ℂ, ‖z‖ = 1 → f.eval z ≠ 0) :
     ‖hankelForm ψ (ofUnivariate f)‖ ≤
       M * ∫ θ, ‖polyFun (ofUnivariate f) θ‖ ∂torusMeasure (Fin 1) := by
@@ -356,11 +333,9 @@ private theorem norm_hankelForm_ofUnivariate_le {ψ : Lp ℂ 2 (torusMeasure (Fi
     obtain ⟨q, hq⟩ := hh ε hε
     have hsq {u v : ℂ} {B : ℝ} (hu : ‖u‖ ≤ B) (huv : ‖u - v‖ ≤ ε) (hB : 2 * B + 1 ≤ K) :
         ‖v‖ ^ 2 ≤ ‖u‖ ^ 2 + K * ε := by
-      have h1 : ‖v‖ ≤ ‖u‖ + ε := by
-        have := norm_le_insert u v
-        linarith
-      have h2 : ‖v‖ ^ 2 ≤ (‖u‖ + ε) ^ 2 := by gcongr
-      nlinarith [norm_nonneg u]
+      refine (norm_sq_le_norm_sq_add huv).trans ?_
+      gcongr
+      linarith
     have h1 := norm_hankelForm_mul_le_integral hM0 hM (f := ofUnivariate f)
       (p := ofUnivariate p) (q := ofUnivariate q)
       (δ := K * ε) (fun θ ↦ by
@@ -373,20 +348,11 @@ private theorem norm_hankelForm_ofUnivariate_le {ψ : Lp ℂ 2 (torusMeasure (Fi
       (C := K * ε) (by positivity) (fun θ ↦ by
         rw [← map_mul, polyFun_ofUnivariate, polyFun_ofUnivariate, Polynomial.eval_mul,
           (hfgh (θ 0)).1]
-        set z := (AddCircle.toCircle (θ 0) : ℂ)
-        have h3 : g (θ 0) * h (θ 0) - p.eval z * q.eval z =
-          g (θ 0) * (h (θ 0) - q.eval z) + (g (θ 0) - p.eval z) * h (θ 0) -
-            (g (θ 0) - p.eval z) * (h (θ 0) - q.eval z) := by ring
-        rw [h3]
-        refine (norm_sub_le _ _).trans ((add_le_add_left (norm_add_le _ _) _).trans ?_)
-        rw [norm_mul, norm_mul, norm_mul]
-        have h4 : ‖g (θ 0)‖ * ‖h (θ 0) - q.eval z‖ ≤ C * ε := by gcongr; exacts [hC _, hq _]
-        have h5 : ‖g (θ 0) - p.eval z‖ * ‖h (θ 0)‖ ≤ ε * D := by gcongr; exacts [hp _, hD _]
-        have h6 : ‖g (θ 0) - p.eval z‖ * ‖h (θ 0) - q.eval z‖ ≤ ε * 1 := by
-          gcongr; exacts [hp _, (hq _).trans hε1]
+        refine (norm_mul_sub_mul_le (hC _) (hD _) (hp _) (hq _)).trans ?_
+        gcongr
         simp only [K]
-        nlinarith [mul_nonneg hC0 hε.le, mul_nonneg hD0 hε.le])
-    have h7 := norm_le_insert' (hankelForm ψ (ofUnivariate f))
+        linarith)
+    have h3 := norm_le_insert' (hankelForm ψ (ofUnivariate f))
       (hankelForm ψ (ofUnivariate p * ofUnivariate q))
     linarith
   have hlim : Tendsto (fun ε : ℝ ↦ M * (I + K * ε) + ‖ψ‖ * (K * ε)) (𝓝[>] 0) (𝓝 (M * I)) := by
@@ -407,25 +373,17 @@ private theorem norm_eval_sub_eval_mul_le (f : Polynomial ℂ) (r : ℝ) {z : �
   rw [h1, norm_mul, norm_mul, norm_pow, hz, one_pow, mul_one, Complex.norm_real,
     Real.norm_eq_abs, abs_sub_comm]
 
-/-- The functional of a Hankel form in one variable, on `H¹`. -/
-theorem eNorm_hankelForm_le_hankelNorm_mul (ψ : Lp ℂ 2 (torusMeasure (Fin 1)))
-    (p : MvPolynomial (Fin 1) ℂ) :
-    ‖hankelForm ψ p‖ₑ ≤ hankelNorm ψ * eLpNorm (polyFun p) 1 (torusMeasure (Fin 1)) := by
-  rcases eq_or_ne p 0 with rfl | hp0
+/-- `|H_ψ(f)| ≤ M ‖f‖₁` for every polynomial `f`: the zeros on the circle are removed by the
+dilations `f(r z)`, `r → 1`. -/
+private theorem norm_hankelForm_ofUnivariate_le {ψ : Lp ℂ 2 (torusMeasure (Fin 1))}
+    {M : ℝ} (hM0 : 0 ≤ M) (hM : hankelNorm ψ ≤ ENNReal.ofReal M) (f : Polynomial ℂ) :
+    ‖hankelForm ψ (ofUnivariate f)‖ ≤
+      M * ∫ θ, ‖polyFun (ofUnivariate f) θ‖ ∂torusMeasure (Fin 1) := by
+  rcases eq_or_ne f 0 with rfl | hf0
   · simp [hankelForm, polyFun]
-  rcases eq_or_ne (hankelNorm ψ) ∞ with hM | hM
-  · rw [hM, ENNReal.top_mul ((eLpNorm_polyFun_eq_zero one_ne_zero).not.2 hp0)]
-    exact le_top
-  obtain ⟨f, rfl⟩ := exists_ofUnivariate_eq p
-  have hf0 : f ≠ 0 := by
-    rintro rfl
-    exact hp0 (by simp [ofUnivariate])
-  set M := (hankelNorm ψ).toReal
-  have hM0 : 0 ≤ M := ENNReal.toReal_nonneg
   have hint (f : MvPolynomial (Fin 1) ℂ) :
       Integrable (fun θ ↦ ‖polyFun f θ‖) (torusMeasure (Fin 1)) :=
     (memLp_one_iff_integrable.1 (memLp_polyFun f 1)).norm
-  -- the dilations
   let F (r : ℝ) : Polynomial ℂ := f.comp (Polynomial.C (r : ℂ) * Polynomial.X)
   have hF (r : ℝ) (z : ℂ) : (F r).eval z = f.eval (r * z) := by simp [F]
   let δ (r : ℝ) : ℝ := ∑ k ∈ Finset.range (f.natDegree + 1), ‖f.coeff k‖ * |r ^ k - 1|
@@ -445,7 +403,7 @@ theorem eNorm_hankelForm_le_hankelNorm_mul (ψ : Lp ℂ 2 (torusMeasure (Fin 1))
       refine hr ⟨⟨r * z, ?_, ?_⟩, hr1⟩
       · simp [hf0, h0]
       · simp [hz, abs_of_pos hr0]
-    have h3 := norm_hankelForm_ofUnivariate_le hM0 (ENNReal.ofReal_toReal hM).ge hz
+    have h3 := norm_hankelForm_le_of_eval_ne_zero hM0 hM hz
     have h4 (θ : Torus (Fin 1)) :
         ‖polyFun (ofUnivariate f) θ - polyFun (ofUnivariate (F r)) θ‖ ≤ δ r := by
       rw [polyFun_ofUnivariate, polyFun_ofUnivariate, hF]
@@ -465,12 +423,25 @@ theorem eNorm_hankelForm_le_hankelNorm_mul (ψ : Lp ℂ 2 (torusMeasure (Fin 1))
   have hlim : Tendsto (fun r : ℝ ↦ M * (I + δ r) + ‖ψ‖ * δ r) (𝓝[≠] 1) (𝓝 (M * I)) := by
     have : Continuous fun r : ℝ ↦ M * (I + δ r) + ‖ψ‖ * δ r := by fun_prop
     simpa [δ] using (this.tendsto 1).mono_left nhdsWithin_le_nhds
-  have h10 : ‖hankelForm ψ (ofUnivariate f)‖ ≤ M * I := ge_of_tendsto hlim main
-  have h11 : eLpNorm (polyFun (ofUnivariate f)) 1 (torusMeasure (Fin 1)) = ENNReal.ofReal I := by
+  exact ge_of_tendsto hlim main
+
+/-- The functional of a Hankel form in one variable, on `H¹`. -/
+theorem eNorm_hankelForm_le_hankelNorm_mul (ψ : Lp ℂ 2 (torusMeasure (Fin 1)))
+    (p : MvPolynomial (Fin 1) ℂ) :
+    ‖hankelForm ψ p‖ₑ ≤ hankelNorm ψ * eLpNorm (polyFun p) 1 (torusMeasure (Fin 1)) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [hankelForm, polyFun]
+  rcases eq_or_ne (hankelNorm ψ) ∞ with hM | hM
+  · rw [hM, ENNReal.top_mul ((eLpNorm_polyFun_eq_zero one_ne_zero).not.2 hp0)]
+    exact le_top
+  obtain ⟨f, rfl⟩ := exists_ofUnivariate_eq p
+  have h := norm_hankelForm_ofUnivariate_le ENNReal.toReal_nonneg (ENNReal.ofReal_toReal hM).ge f
+  have h1 : eLpNorm (polyFun (ofUnivariate f)) 1 (torusMeasure (Fin 1)) =
+      ENNReal.ofReal (∫ θ, ‖polyFun (ofUnivariate f) θ‖ ∂torusMeasure (Fin 1)) := by
     rw [eLpNorm_one_eq_lintegral_eNorm (measurable_polyFun _).aestronglyMeasurable,
       ofReal_integral_norm_eq_lintegral_eNorm (memLp_one_iff_integrable.1 (memLp_polyFun _ 1))]
-  rw [h11, ← ENNReal.ofReal_toReal hM, ← ofReal_norm, ← ENNReal.ofReal_mul hM0]
-  exact ENNReal.ofReal_le_ofReal h10
+  rw [h1, ← ENNReal.ofReal_toReal hM, ← ofReal_norm, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg]
+  exact ENNReal.ofReal_le_ofReal h
 
 /-- **Nehari's theorem** on the disc: a bounded Hankel form has a symbol `φ` with
 `‖φ‖_∞ = ‖H_ψ‖`. -/

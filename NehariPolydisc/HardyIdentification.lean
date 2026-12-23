@@ -15,15 +15,6 @@ In `Defs.lean` the space `H^q(𝔻^d)` is the closure of the polynomials in `L^q
 proved that this is the space of the functions of `L^q` whose Fourier coefficients vanish outside
 `ℕ^d`, and that `H²` corresponds to the holomorphic functions in the polydisc with square-summable
 Taylor coefficients.
-
-## Implementation notes
-
-The description of `H^q` by Fourier coefficients is proved for finitely many variables only. The
-Fejér mean of a trigonometric polynomial is a Bochner integral of its translations in `L^q`, so
-it does not increase the norm; the density of the trigonometric polynomials gives the general case.
-The description of `H²` by the monomials holds for every index type. The holomorphy of the power
-series uses `TendstoUniformlyOn.differentiableOn` of Tau Ceti, since Mathlib's theorem on series is
-for one variable.
 -/
 
 @[expose] public noncomputable section
@@ -39,87 +30,65 @@ variable {ι : Type*}
 def torusCoeff (f : Torus ι → ℂ) (n : ι →₀ ℤ) : ℂ :=
   ∫ θ, conj (torusChar n θ) * f θ ∂torusMeasure ι
 
-section
-
-variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
-
 /-- The characters belong to every `L^q(𝕋^ι)`. -/
 private theorem memLp_torusChar (n : ι →₀ ℤ) (q : ℝ≥0∞) : MemLp (torusChar n) q (torusMeasure ι) :=
   .of_bound (measurable_torusChar n).aestronglyMeasurable 1
     (.of_forall fun θ ↦ (norm_torusChar n θ).le)
 
 /-- The characters as elements of `L^q(𝕋^ι)`. -/
-private def charLp (q : ℝ≥0∞) [Fact (1 ≤ q)] (n : ι →₀ ℤ) : Lp ℂ q (torusMeasure ι) :=
+private def charLp (q : ℝ≥0∞) (n : ι →₀ ℤ) : Lp ℂ q (torusMeasure ι) :=
   (memLp_torusChar n q).toLp
 
 /-- The class of a character in `L^q` is represented by the character. -/
-private theorem coeFn_charLp (n : ι →₀ ℤ) : charLp q n =ᵐ[torusMeasure ι] torusChar n :=
+private theorem coeFn_charLp (q : ℝ≥0∞) (n : ι →₀ ℤ) :
+    charLp q n =ᵐ[torusMeasure ι] torusChar n :=
   MemLp.coeFn_toLp _
 
-/-- A function of `L^q`, `q ≥ 1`, is integrable. -/
-private theorem integrable_coeFn_lp (f : Lp ℂ q (torusMeasure ι)) : Integrable f (torusMeasure ι) :=
-  (Lp.memLp f).integrable Fact.out
+section
 
-/-- The Fourier coefficient of frequency `n` as a continuous linear functional on `L^q`. -/
+variable {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+/-- The Fourier coefficient of frequency `n` as a continuous linear functional on `L^q`: the
+pairing with the conjugate character in the conjugate exponent. -/
 private def coeffCLM (q : ℝ≥0∞) [Fact (1 ≤ q)] (n : ι →₀ ℤ) :
-    Lp ℂ q (torusMeasure ι) →L[ℂ] ℂ := by
-  have hint (f : Lp ℂ q (torusMeasure ι)) :
-      Integrable (fun θ ↦ conj (torusChar n θ) * f θ) (torusMeasure ι) :=
-    (integrable_coeFn_lp f).bdd_mul (c := 1)
-      (Complex.continuous_conj.measurable.comp (measurable_torusChar n)).aestronglyMeasurable
-      (.of_forall fun θ ↦ by simp [norm_torusChar])
-  refine LinearMap.mkContinuous
-    { toFun := fun f ↦ torusCoeff f n
-      map_add' := fun f g ↦ ?_
-      map_smul' := fun c f ↦ ?_ } 1 fun f ↦ ?_
-  · rw [torusCoeff, torusCoeff, torusCoeff, ← integral_add (hint f) (hint g)]
-    refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_add f g] with θ hθ
-    rw [hθ, Pi.add_apply, mul_add]
-  · rw [torusCoeff, torusCoeff, RingHom.id_apply, smul_eq_mul, ← integral_const_mul]
-    refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_smul c f] with θ hθ
-    rw [hθ, Pi.smul_apply, smul_eq_mul]
-    ring
-  · change ‖torusCoeff f n‖ ≤ 1 * ‖f‖
-    rw [one_mul, torusCoeff]
-    refine (norm_integral_le_integral_norm _).trans ?_
-    have h1 : ∫ θ, ‖conj (torusChar n θ) * f θ‖ ∂torusMeasure ι = ∫ θ, ‖f θ‖ ∂torusMeasure ι := by
-      simp [norm_torusChar]
-    rw [h1, integral_norm_eq_lintegral_eNorm (Lp.aestronglyMeasurable f), Lp.norm_def,
-      ← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable f)]
-    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f)
-      (eLpNorm_le_eLpNorm_of_exponent_le Fact.out)
+    Lp ℂ q (torusMeasure ι) →L[ℂ] ℂ :=
+  have := (ENNReal.HolderConjugate.conjExponent (p := q) Fact.out).symm
+  have : Fact (1 ≤ ENNReal.conjExponent q) := ⟨le_self_add⟩
+  (ContinuousLinearMap.mul ℂ ℂ).lpPairing (torusMeasure ι) (ENNReal.conjExponent q) q
+    (charLp _ (-n))
 
 /-- The functional `coeffCLM` computes the Fourier coefficient. -/
 private theorem coeffCLM_apply (n : ι →₀ ℤ) (f : Lp ℂ q (torusMeasure ι)) :
-    coeffCLM q n f = torusCoeff f n := rfl
+    coeffCLM q n f = torusCoeff f n := by
+  rw [coeffCLM, ContinuousLinearMap.lpPairing_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_charLp (ENNReal.conjExponent q) (-n)] with θ hθ
+  rw [hθ, torusChar_neg, ContinuousLinearMap.mul_apply']
 
+omit [Fact (1 ≤ q)] in
 /-- The characters are orthonormal for the Fourier coefficients. -/
 private theorem torusCoeff_charLp [DecidableEq ι] (m n : ι →₀ ℤ) :
     torusCoeff (charLp q m) n = if m = n then 1 else 0 := by
   have : torusCoeff (charLp q m) n = ∫ θ, torusChar (-n + m) θ ∂torusMeasure ι := by
     refine integral_congr_ae ?_
-    filter_upwards [coeFn_charLp (q := q) m] with θ hθ
+    filter_upwards [coeFn_charLp q m] with θ hθ
     rw [hθ, torusChar_add, torusChar_neg]
   rw [this, integral_torusChar]
   simp only [neg_add_eq_zero, eq_comm]
 
+omit [Fact (1 ≤ q)] in
 /-- The translations do not change the norm of a trigonometric polynomial. -/
 private theorem norm_sum_translate_charLp (s : Finset (ι →₀ ℤ)) (a : (ι →₀ ℤ) → ℂ) (t : Torus ι) :
     ‖∑ n ∈ s, (a n * torusChar n t) • charLp q n‖ = ‖∑ n ∈ s, a n • charLp q n‖ := by
   have key (b : (ι →₀ ℤ) → ℂ) : (∑ n ∈ s, b n • charLp q n : Lp ℂ q (torusMeasure ι))
       =ᵐ[torusMeasure ι] fun θ ↦ ∑ n ∈ s, b n * torusChar n θ := by
-    classical
-    induction s using Finset.induction_on with
-    | empty =>
-      filter_upwards with θ
-      simp
-    | insert m s hm ih =>
-      rw [Finset.sum_insert hm]
-      filter_upwards [Lp.coeFn_add (b m • charLp q m) (∑ n ∈ s, b n • charLp q n), ih,
-        Lp.coeFn_smul (b m) (charLp q m), coeFn_charLp (q := q) m] with θ h1 h2 h3 h4
-      rw [h1, Pi.add_apply, h2, h3, Pi.smul_apply, h4, Finset.sum_insert hm, smul_eq_mul]
+    have h (n : ι →₀ ℤ) : (b n • charLp q n : Lp ℂ q (torusMeasure ι))
+        =ᵐ[torusMeasure ι] fun θ ↦ b n * torusChar n θ := by
+      filter_upwards [Lp.coeFn_smul (b n) (charLp q n), coeFn_charLp q n] with θ h1 h2
+      rw [h1, Pi.smul_apply, h2, smul_eq_mul]
+    filter_upwards [Lp.coeFn_fun_finsetSum s fun n ↦ b n • charLp q n,
+      (Filter.eventually_all_finset s).2 fun n _ ↦ h n] with θ h1 h2
+    exact h1.trans (Finset.sum_congr rfl h2)
   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (key _), eLpNorm_congr_ae (key _),
     ← eLpNorm_comp_measurePreserving (g := fun θ ↦ ∑ n ∈ s, a n * torusChar n θ)
       (Finset.measurable_fun_sum s fun n _ ↦
@@ -135,14 +104,6 @@ integral of translations. -/
 private theorem norm_sum_fejerFactor_le (F : Finset ι) (N : ℕ) (s : Finset (ι →₀ ℤ))
     (a : (ι →₀ ℤ) → ℂ) :
     ‖∑ n ∈ s, (a n * fejerFactor F N n) • charLp q n‖ ≤ ‖∑ n ∈ s, a n • charLp q n‖ := by
-  obtain ⟨C, hC⟩ := exists_fejerKernel_le F N
-  have hK : Integrable (fejerKernel F N) (torusMeasure ι) :=
-    .of_bound (measurable_fejerKernel F N).aestronglyMeasurable C (.of_forall fun t ↦ by
-      rw [Real.norm_of_nonneg (fejerKernel_nonneg F N t)]; exact hC t)
-  have hKn (n : ι →₀ ℤ) :
-      Integrable (fun t ↦ (fejerKernel F N t : ℂ) * torusChar n t) (torusMeasure ι) :=
-    hK.ofReal.mul_bdd (c := 1) (measurable_torusChar n).aestronglyMeasurable
-      (.of_forall fun θ ↦ (norm_torusChar n θ).le)
   have h1 : ∑ n ∈ s, (a n * fejerFactor F N n) • charLp q n =
       ∫ t, (fejerKernel F N t : ℂ) • ∑ n ∈ s, (a n * torusChar n t) • charLp q n
         ∂torusMeasure ι := by
@@ -155,11 +116,13 @@ private theorem norm_sum_fejerFactor_le (F : Finset ι) (N : ℕ) (s : Finset (�
       congr 1
       ring
     simp_rw [h2]
-    rw [integral_finsetSum _ fun n _ ↦ (hKn n).smul_const _]
+    rw [integral_finsetSum _ fun n _ ↦
+      (integrable_fejerKernel_mul_torusChar F N n).smul_const _]
     refine Finset.sum_congr rfl fun n _ ↦ ?_
     rw [integral_smul_const, integral_fejerKernel_mul_torusChar, smul_smul, mul_comm]
   rw [h1]
-  refine (norm_integral_le_of_norm_le (hK.mul_const ‖∑ n ∈ s, a n • charLp q n‖)
+  refine (norm_integral_le_of_norm_le
+    ((integrable_fejerKernel F N).mul_const ‖∑ n ∈ s, a n • charLp q n‖)
     (.of_forall fun t ↦ ?_)).trans_eq ?_
   · rw [norm_smul, norm_sum_translate_charLp, Complex.norm_real,
       Real.norm_of_nonneg (fejerKernel_nonneg F N t)]
@@ -260,7 +223,7 @@ private theorem tendsto_fejerCLM [Fintype ι] (hq : q ≠ ∞) (f : Lp ℂ q (to
 private theorem polyLp_monomial_eq_charLp (α : ι →₀ ℕ) :
     polyLp q (MvPolynomial.monomial α 1) = charLp q (toFreq α) := by
   refine Lp.ext ((coeFn_polyLp _).trans
-    (EventuallyEq.trans (.of_eq ?_) (coeFn_charLp _).symm))
+    (EventuallyEq.trans (.of_eq ?_) (coeFn_charLp _ _).symm))
   ext θ
   simp [polyFun_monomial]
 
@@ -276,14 +239,13 @@ theorem mem_hardySpace_iff [Finite ι] {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : q
   constructor
   · intro hf n ⟨i, hi⟩
     rw [hardySpace_eq] at hf
+    rw [← coeffCLM_apply]
     refine closure_minimal (t := {f | coeffCLM q n f = 0}) ?_
       (isClosed_eq (by fun_prop) continuous_const) hf
     rintro _ ⟨p, rfl⟩
-    rw [Set.mem_ofPred_eq, p.as_sum, map_sum, map_sum]
+    rw [Set.mem_ofPred_eq, ← sum_coeff_smul_monomial p, map_sum, map_sum]
     refine Finset.sum_eq_zero fun α _ ↦ ?_
-    have h1 : (MvPolynomial.monomial α (p.coeff α) : MvPolynomial ι ℂ) =
-        p.coeff α • MvPolynomial.monomial α 1 := by simp [MvPolynomial.smul_monomial]
-    rw [h1, map_smul, map_smul, polyLp_monomial_eq_charLp, coeffCLM_apply,
+    rw [map_smul, map_smul, polyLp_monomial_eq_charLp, coeffCLM_apply,
       torusCoeff_charLp, ite_eq_right, smul_zero]
     rintro rfl
     simp [toFreq] at hi
@@ -338,11 +300,8 @@ private theorem span_monomialHardy_dense :
   have h : (⟨polyLp 2 p, polyLp_mem_hardySpace p⟩ : hardySpace ι 2) =
       ∑ α ∈ p.support, p.coeff α • monomialHardy α := by
     refine Subtype.ext ?_
-    conv_lhs => simp only []; rw [p.as_sum]
-    rw [map_sum, Submodule.coe_sum]
-    refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [Submodule.coe_smul, monomialHardy, ← map_smul]
-    simp [MvPolynomial.smul_monomial]
+    simp only [Submodule.coe_sum, Submodule.coe_smul, monomialHardy, ← map_smul, ← map_sum,
+      smul_eq_mul, mul_one, ← p.as_sum]
   rw [h]
   exact Submodule.sum_mem _ fun α _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨α, rfl⟩)
 
@@ -391,7 +350,6 @@ private theorem norm_torusCoeff_toFreq_le (f : Lp ℂ 2 (torusMeasure ι)) (α :
 /-- The geometric series in several variables converges. -/
 private theorem summable_prod_pow {d : ℕ} {r : Fin d → ℝ} (h0 : ∀ i, 0 ≤ r i) (h1 : ∀ i, r i < 1) :
     Summable fun α : Fin d →₀ ℕ ↦ ∏ i, r i ^ α i := by
-  classical
   refine summable_of_sum_le (c := ∏ i, (1 - r i)⁻¹)
     (fun α ↦ Finset.prod_nonneg fun i _ ↦ pow_nonneg (h0 i) _) fun s ↦ ?_
   let n := s.sup fun α ↦ ∑ i, α i
